@@ -42,6 +42,32 @@ class ActionRowsTest {
     }
     private fun save() = row("Save changes").performScrollTo().performClick()
 
+    @Test fun previewShowsDraftWithoutSavingOrRunningActions() {
+        open()
+        move("Custom", "Snooze")
+        row("Dismiss").performTouchInput { swipeLeft() }
+        row("Preview").performClick()
+        fun previewButton(label: String) = ui.onNode(hasText(label) and hasAnyAncestor(isDialog()))
+        previewButton("Dismiss").assertDoesNotExist()
+        val custom = previewButton("Custom").assertIsNotEnabled().fetchSemanticsNode()
+        val snooze = previewButton("Snooze").assertIsNotEnabled().fetchSemanticsNode()
+        assertTrue(custom.boundsInRoot.bottom <= snooze.boundsInRoot.top)
+        row("Close").performClick()
+        assertTrue(y("Custom") < y("Snooze"))
+        row("Dismiss").assertDoesNotExist()
+        assertEquals(initial, saved)
+    }
+
+    @Test fun emptyDraftPreviewsFallbackWithoutAddingIt() {
+        saved = emptyList()
+        open()
+        row("Preview").performClick()
+        row("Dismiss").assertIsNotEnabled()
+        row("Close").performClick()
+        save()
+        assertTrue(saved.isEmpty())
+    }
+
     @Test fun reorderAndSwipeOnlyChangeDraftUntilSaved() {
         open()
         move("Custom", "Snooze")

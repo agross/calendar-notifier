@@ -1,6 +1,8 @@
 package de.agross.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -84,6 +86,7 @@ internal fun ActionRows(actions: List<AlertChoice>, edit: (Int) -> Unit, update:
                 Row(Modifier.graphicsLayer { translationX = swipe }
                     .background(if (dragging == action) colors.primaryContainer else colors.surfaceContainer),
                     verticalAlignment = Alignment.CenterVertically) {
+                    val palette = action.kind.palette
                     Icon(Icons.Default.DragHandle, "Move ${action.label} $value".trimEnd(),
                         Modifier.size(48.dp).pointerInput(actions) {
                             detectVerticalDragGestures(
@@ -102,7 +105,9 @@ internal fun ActionRows(actions: List<AlertChoice>, edit: (Int) -> Unit, update:
                                 change.consume()
                                 pointerY += amount
                             }
-                        }.padding(12.dp))
+                        }.padding(6.dp).background(palette.fill, CircleShape)
+                            .then(palette.outline?.let { Modifier.border(it, CircleShape) } ?: Modifier)
+                            .padding(6.dp), tint = palette.ink)
                     Line(action.label, value) { edit(index) }
                 }
                 if (dragging != null && target == index && dragging != action) {

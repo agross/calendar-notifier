@@ -59,6 +59,43 @@ Settings SHALL provide an ordered list of alert actions shared by all calendars 
 - **WHEN** the same custom delay is saved twice
 - **THEN** the saved history contains one copy of that delay
 
+### Requirement: Alert action colors and layout
+
+Active and full-screen alerts SHALL show labeled buttons in the saved order, using up to three columns. The settings editor SHALL use the same category colors on drag handles. Labels SHALL remain legible in light and dark mode.
+
+#### Scenario: Identify actions by category
+
+- **WHEN** an alert offers all action categories
+- **THEN** Snooze and all preset delays are pastel green, Dismiss is pastel red and Silence is pastel blue
+- **AND** Custom is white with an outline and Dismiss all reminders for this occurrence is dark red with white text
+- **AND** Custom and Dismiss all each occupy a full row at their configured positions
+
+#### Scenario: Silence an alert
+
+- **WHEN** Silence changes to Unsilence
+- **THEN** the button stays blue and keeps its position
+
+#### Scenario: Fit actions to the available space
+
+- **WHEN** an alert shows minute presets
+- **THEN** the buttons use compact labels such as “In 5 min” and “10 min before start”
+- **AND** the layout uses fewer columns on narrow screens or with larger text without dropping or reordering actions
+
+### Requirement: Preview alert actions
+
+The action editor SHALL offer a read-only Preview of the current draft using the alert button layout, colors and labels. Preview SHALL neither save settings nor perform alert actions.
+
+#### Scenario: Preview before saving
+
+- **WHEN** the user changes the list and selects Preview
+- **THEN** the preview shows all draft choices in their current order, including time choices without filtering for a specific event
+- **AND** closing the preview returns to the unchanged draft
+
+#### Scenario: Preview an empty list
+
+- **WHEN** the user previews a list with no actions
+- **THEN** the preview shows the fallback Dismiss button without adding it to the draft
+
 ### Requirement: Individual controls
 
 The notification SHALL show the first three applicable actions in the configured order, defaulting to Snooze, Dismiss and Silence. Opening the alert SHALL expose the full list.

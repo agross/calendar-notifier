@@ -53,7 +53,12 @@ internal fun AlertActionEditor(initial: List<AlertChoice>, save: (List<AlertChoi
     var actions by remember { mutableStateOf(initial) }
     var editing by remember { mutableStateOf<Int?>(null) }
     Hint("Drag the handle to reorder, swipe left or right to remove, or tap to edit. Notifications show the first three available actions. Open the alert for the full list.")
-    OutlinedButton({ editing = actions.size }, Modifier.fillMaxWidth()) { Text("Add action") }
+    var preview by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ editing = actions.size }, Modifier.weight(1f)) { Text("Add action") }
+        OutlinedButton({ preview = true }, Modifier.weight(1f)) { Text("Preview") }
+    }
+    if (preview) ActionPreview(actions) { preview = false }
     if (actions.isNotEmpty()) Group {
         ActionRows(actions, edit = { editing = it }, update = { actions = it })
     }

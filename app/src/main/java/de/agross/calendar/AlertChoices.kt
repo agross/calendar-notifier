@@ -1,6 +1,16 @@
 package de.agross.calendar
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -67,23 +77,79 @@ internal fun currentMinute(): Long {
     return now
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+internal enum class ActionPalette(val fill: Color, val ink: Color, val outline: BorderStroke? = null) {
+    Delay(Color(0xFFD8F3DE), Color(0xFF145B32)),
+    Dismiss(Color(0xFFFFE0DF), Color(0xFFA01F24)),
+    Silence(Color(0xFFDDEBFF), Color(0xFF144D92)),
+    Custom(Color.White, Color(0xFF344742), BorderStroke(1.dp, Color(0xFF9AABA5))),
+    Complete(Color(0xFF801D2A), Color.White)
+}
+
+internal val AlertKind.palette get() = when (this) {
+    AlertKind.SNOOZE, AlertKind.TIME -> ActionPalette.Delay
+    AlertKind.DISMISS -> ActionPalette.Dismiss
+    AlertKind.SILENCE -> ActionPalette.Silence
+    AlertKind.CUSTOM -> ActionPalette.Custom
+    AlertKind.COMPLETE -> ActionPalette.Complete
+}
+
+internal fun AlertChoice.buttonTitle(silent: Boolean) = when (kind) {
+    AlertKind.TIME -> label.replace(" minutes", " min").replace(" minute", " min")
+    else -> title(silent)
+}
+
 @Composable
 internal fun AlertChoices(app: Notifier, config: Config, alert: Alert, pick: (Boolean) -> Unit, close: () -> Unit = {}) {
     val choices = config.availableActions(alert.event, currentMinute())
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (choice in choices) {
-            OutlinedButton(onClick = {
-                when (choice.kind) {
-                    AlertKind.SNOOZE -> pick(false)
-                    AlertKind.CUSTOM -> pick(true)
-                    else -> {
-                        app.action(choice.command(alert.silent), alert.key)
-                        close()
-                    }
+    ActionButtons(choices, alert.silent) { choice ->
+        when (choice.kind) {
+            AlertKind.SNOOZE -> pick(false)
+            AlertKind.CUSTOM -> pick(true)
+            else -> {
+                app.action(choice.command(alert.silent), alert.key)
+                close()
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ActionPreview(actions: List<AlertChoice>, close: () -> Unit) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.padding(16.dp).widthIn(max = 560.dp), shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Alert preview", style = MaterialTheme.typography.titleLarge)
+                Text("Preview only. Actual alerts show applicable actions.",
+                    Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    ActionButtons(actions.ifEmpty { listOf(AlertChoice(AlertKind.DISMISS)) }, silent = false, select = null)
                 }
-            }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(choice.title(alert.silent))
+                TextButton(close, Modifier.align(Alignment.End)) { Text("Close") }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ActionButtons(choices: List<AlertChoice>, silent: Boolean, select: ((AlertChoice) -> Unit)?) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        val columns = (maxWidth.value / (96 * LocalDensity.current.fontScale)).toInt().coerceIn(1, 3)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = columns) {
+            for (choice in choices) {
+                val palette = choice.kind.palette
+                val fullRow = choice.kind == AlertKind.COMPLETE || choice.kind == AlertKind.CUSTOM ||
+                    choice.minutes < 0
+                Button(onClick = { select?.invoke(choice) }, enabled = select != null,
+                    modifier = (if (fullRow) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                        .heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.fill, contentColor = palette.ink,
+                        disabledContainerColor = palette.fill, disabledContentColor = palette.ink),
+                    border = palette.outline,
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+                    Text(choice.buttonTitle(silent), fontSize = 13.sp, textAlign = TextAlign.Center)
+                }
             }
         }
     }

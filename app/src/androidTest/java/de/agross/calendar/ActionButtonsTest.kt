@@ -1,0 +1,64 @@
+package de.agross.calendar
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class ActionButtonsTest {
+    @get:Rule val ui = createComposeRule()
+
+    private fun bounds(label: String) = ui.onNodeWithText(label).fetchSemanticsNode().boundsInRoot
+
+    private fun checkFill(label: String, expected: Color) {
+        val pixels = ui.onNodeWithText(label).captureToImage().toPixelMap()
+        assertEquals(label, expected, pixels[pixels.width / 2, pixels.height / 5])
+    }
+
+    @Test fun categoriesAndShortLabelsPreserveTheSelectedAction() {
+        var selected: AlertChoice? = null
+        ui.setContent {
+            Box(Modifier.width(310.dp)) {
+                ActionButtons(defaultAlertActions, false) { selected = it }
+            }
+        }
+        assertEquals(bounds("Snooze").top, bounds("Silence").top)
+        checkFill("Snooze", Color(0xFFD8F3DE))
+        checkFill("In 5 min", Color(0xFFD8F3DE))
+        checkFill("10 min before start", Color(0xFFD8F3DE))
+        checkFill("Dismiss", Color(0xFFFFE0DF))
+        checkFill("Silence", Color(0xFFDDEBFF))
+        checkFill("Custom", Color.White)
+        val custom = bounds("Custom")
+        assertEquals(custom.top - bounds("In 1 day").bottom,
+            bounds(DISMISS_OCCURRENCE_LABEL).top - custom.bottom, 1f)
+        checkFill(DISMISS_OCCURRENCE_LABEL, Color(0xFF801D2A))
+        ui.onNodeWithText("10 min before start").performClick()
+        assertEquals(AlertChoice(-10), selected)
+    }
+
+    @Test fun largeTextKeepsReorderedActionsAndBlueUnsilence() {
+        val order = listOf(AlertKind.SILENCE, AlertKind.CUSTOM, AlertKind.DISMISS, AlertKind.COMPLETE, AlertKind.SNOOZE)
+        ui.setContent {
+            val density = Density(LocalDensity.current.density, fontScale = 1.6f)
+            CompositionLocalProvider(LocalDensity provides density) {
+                Box(Modifier.width(260.dp)) {
+                    ActionButtons(order.map { AlertChoice(it) }, true) {}
+                }
+            }
+        }
+        checkFill("Unsilence", Color(0xFFDDEBFF))
+        val rows = listOf("Unsilence", "Custom", "Dismiss", DISMISS_OCCURRENCE_LABEL, "Snooze").map(::bounds)
+        assertTrue(rows.zipWithNext().all { (first, next) -> first.bottom <= next.top })
+    }
+}
