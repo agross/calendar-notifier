@@ -69,4 +69,29 @@ Before the first push, configure these repository secrets under **Settings → S
 | `ANDROID_KEY_ALIAS` | Signing key alias |
 | `ANDROID_KEY_PASSWORD` | Signing key password, which may match the keystore password |
 
+### Set up release signing
+
+Generate the key once outside the checkout. On the development Mac, run `source .tools/env` first. Choose a strong password when prompted and store it in a password manager.
+
+```sh
+(
+  umask 077
+  keytool -genkeypair -storetype PKCS12 \
+    -keystore "$HOME/.android/calendar-notifier.p12" \
+    -alias calendar-notifier -keyalg RSA -keysize 3072 \
+    -validity 10000 -dname "CN=Calendar Notifier"
+)
+```
+
+Once the GitHub repository exists, sign in with `gh auth login` if needed. Replace `OWNER` below. Enter the same password at both secret prompts for this PKCS12 keystore. The final command lists secret names without revealing values.
+
+```sh
+repo=OWNER/calendar-notifier
+base64 < "$HOME/.android/calendar-notifier.p12" | gh secret set ANDROID_KEYSTORE_BASE64 --repo "$repo"
+gh secret set ANDROID_KEY_ALIAS --repo "$repo" --body calendar-notifier
+gh secret set ANDROID_STORE_PASSWORD --repo "$repo"
+gh secret set ANDROID_KEY_PASSWORD --repo "$repo"
+gh secret list --repo "$repo"
+```
+
 Keep a secure backup of the release key and reuse it for upgrades. A release signed with a different key cannot update the development build in place. Export settings before uninstalling that build.
