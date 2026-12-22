@@ -47,21 +47,25 @@ class Output(private val app: Notifier) {
             val p = c.profile(e.cal)
             val light = if(p.quiet.any { it.contains(now) && it.led }) "Off" else p.led
             val due = a.key in fresh && !a.silent
-            val silence = if(a.silent) "Unsilence" else "Silence"
             val builder = NotificationCompat.Builder(app,channel(light))
                 .setSmallIcon(R.drawable.bell).setCategory(Notification.CATEGORY_ALARM)
                 .setContentTitle(e.title).setContentText("${e.calendar} · ${e.start.fmt("EEE HH:mm")}" +
                     if(a.silent) " · Silenced" else "")
                 .setContentIntent(open(a,"alerts")).setDeleteIntent(app.command("Dismiss",a.key))
                 .setOnlyAlertOnce(!due).setWhen(a.original)
-                .addAction(0,"Snooze",open(a,"snooze"))
-                .addAction(0,"Dismiss",app.command("Dismiss",a.key))
-                .addAction(0,silence,app.command(silence,a.key))
+            val choices = c.notificationActions(e, now)
+            for (choice in choices) {
+                val op = choice.command(a.silent)
+                val intent = if (op == "snooze" || op == "custom") open(a, op) else app.command(op, a.key)
+                val label = if (choice.kind == AlertKind.COMPLETE) "Dismiss all" else choice.title(a.silent)
+                builder.addAction(0, label, intent)
+            }
             if(group) builder.setGroup("calendar")
             if(due && c.fullScreen(power.isInteractive) && manager.canUseFullScreenIntent()) {
                 builder.setFullScreenIntent(open(a,"ring"),true)
             }
             if(due || previous.none { it.tag == a.key } || a !in old.alerts || old.config != c ||
+                choices != c.notificationActions(e, old.checked) ||
                 group != (old.config.grouped && old.alerts.count { !it.delayed && it.count>=0 } > 1))
                 manager.notify(a.key,1,builder.build())
         }

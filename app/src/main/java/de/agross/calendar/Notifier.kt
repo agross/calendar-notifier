@@ -92,11 +92,17 @@ class Notifier : Application() {
     fun action(op: String, key: String, at: Long = 0, minutes: Int = 0, done: (() -> Unit)? = null) {
         refresh(op,done=done) { s ->
             val a = s.alerts.find { it.key == key } ?: return@refresh s
+            if (op.startsWith("snooze:")) {
+                val minutes = op.substringAfter(':').toIntOrNull() ?: return@refresh s
+                val target = SnoozePreset(minutes).target(a.event, System.currentTimeMillis(), s.config.profile(a.event.cal))
+                    ?: return@refresh s
+                return@refresh s.copy(alerts = s.alerts.map { if (it == a) a.snooze(target) else it })
+            }
             when(op) {
                 "Dismiss" -> s.dismiss(a)
                 "Complete" -> s.complete(a.event)
                 "Snooze" -> {
-                    val recent = if(minutes <= 0) s.config.recent else (listOf(minutes)+s.config.recent).distinct().take(6)
+                    val recent = if(minutes == 0) s.config.recent else (listOf(minutes)+s.config.recent).distinct().take(6)
                     s.copy(alerts=s.alerts.map { if(it == a) a.snooze(at) else it },
                         backup=s.backup.copy(config=s.config.copy(recent=recent)))
                 }

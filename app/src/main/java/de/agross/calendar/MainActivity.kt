@@ -47,8 +47,8 @@ class MainActivity : ComponentActivity() {
                     page=when(page) {
                         "Profile" -> "Calendars"
                         in profilePages -> if(cal.isBlank()) "Settings" else "Profile"
-                        "Notifications","Event automation","Backup & restore","Scheduling activity","Permissions" -> "Settings"
-                        "Snooze" -> "Alerts"
+                        "Alert actions","Notifications","Event automation","Backup & restore","Scheduling activity","Permissions" -> "Settings"
+                        "Snooze", "Custom snooze" -> "Alerts"
                         else -> "Agenda"
                     }
                 }
@@ -57,7 +57,10 @@ class MainActivity : ComponentActivity() {
                 }
                 LaunchedEffect(request) {
                     when(request?.action) {
-                        "snooze" -> { selected=request?.data?.schemeSpecificPart.orEmpty();page="Snooze" }
+                        "snooze", "custom" -> {
+                            selected=request?.data?.schemeSpecificPart.orEmpty()
+                            page=if (request?.action == "custom") "Custom snooze" else "Snooze"
+                        }
                         "alerts" -> page="Alerts"
                     }
                 }
@@ -95,13 +98,22 @@ class MainActivity : ComponentActivity() {
                                             Line("Reminders",detail=targets.joinToString { it.fmt("dd MMM HH:mm") }.ifEmpty {"No alert scheduled"})
                                         }
                                         if(e.offsets.isEmpty()) Hint("Agenda only. No configured reminder means no notification or full-screen alert.")
-                                        if(e.key !in state.completed) Action("Complete this occurrence") {
+                                        if(e.key !in state.completed) Action(DISMISS_OCCURRENCE_LABEL) {
                                             app.refresh("Completed occurrence"){it.complete(e)};back()
                                         } else Hint("Completed · Undo in Alerts")
                                     }
                                 }
-                                "Alerts" -> Alerts(app,state) { selected=it;page="Snooze" }
-                                "Snooze" -> Snooze(app,selected,state){back()}
+                                "Alerts" -> Alerts(app,state) { key, custom ->
+                                    selected=key
+                                    page=if (custom) "Custom snooze" else "Snooze"
+                                }
+                                "Snooze", "Custom snooze" -> key(selected) { Snooze(app,selected,state,page=="Custom snooze"){back()} }
+                                "Alert actions" -> AlertActionEditor(config.alertActions) { actions ->
+                                    app.refresh("Updated alert actions") { current ->
+                                        current.copy(backup=current.backup.copy(config=current.config.copy(alertActions=actions)))
+                                    }
+                                    back()
+                                }
                                 "Calendars" -> {
                                     Hero("Default profile","Every ${config.defaults.interval} min","Edit default settings",Icons.Default.Tune) {cal="";page="Settings"}
                                     Group {
@@ -141,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         Caption("App")
                                         Group {
-                                            listOf("Notifications","Event automation","Permissions","Backup & restore","Scheduling activity").forEach {
+                                            listOf("Alert actions","Notifications","Event automation","Permissions","Backup & restore","Scheduling activity").forEach {
                                                 Line(it){page=it}
                                             }
                                         }
@@ -187,11 +199,13 @@ class RingActivity : ComponentActivity() {
             if(a==null) {
                 LaunchedEffect(key){delay(300);finish()}
             } else CalendarTheme {
-                var picking by remember(key) { mutableStateOf(false) }
+                var custom by remember(key) { mutableStateOf<Boolean?>(null) }
+                val picking = custom != null
+                BackHandler(picking) { custom = null }
                 Surface(Modifier.fillMaxSize(),color=if(picking) paper else ink,contentColor=if(picking) MaterialTheme.colorScheme.onBackground else Color.White) {
                     Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
-                        if(picking) Snooze(app,key,snapshot.state){finish()}
+                        if(picking) Snooze(app,key,snapshot.state,custom == true){finish()}
                         else {
                             Spacer(Modifier.height(48.dp))
                             Icon(Icons.Default.NotificationsActive,null,Modifier.size(112.dp).background(peach,CircleShape).padding(26.dp),tint=ink)
@@ -199,11 +213,10 @@ class RingActivity : ComponentActivity() {
                             Text(a.event.title,fontSize=34.sp,fontWeight=FontWeight.Bold,lineHeight=40.sp)
                             Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
                             Spacer(Modifier.height(32.dp))
-                            Button({app.action("Snooze",key,System.currentTimeMillis()+15*MIN);finish()},
-                                colors=ButtonDefaults.buttonColors(containerColor=mint,contentColor=ink),modifier=Modifier.fillMaxWidth().height(58.dp)) {Text("Snooze for 15 minutes")}
-                            Action("Other time"){picking=true}
-                            for(op in listOf("Dismiss","Silence","Complete")) TextButton({app.action(op,key);finish()}) {
-                                Text(if(op=="Complete") "Complete occurrence" else op,color=Color.White)
+                            Surface(shape=MaterialTheme.shapes.large, color=MaterialTheme.colorScheme.surfaceContainer) {
+                                Box(Modifier.padding(12.dp)) {
+                                    AlertChoices(app, snapshot.state.config, a, pick = { custom = it }, close = { finish() })
+                                }
                             }
                         }
                     }

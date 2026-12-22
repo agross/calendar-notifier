@@ -93,6 +93,43 @@ class ScheduleTest {
         assertTrue(active.schedule(emptyList(),t,false).state.alerts.isEmpty())
     }
 
+    @Test fun undoRestoresActiveAlertAfterSchedulerAdvanced() {
+        val active = schedule().state
+        val done = schedule(active.complete(event), t + MIN).state
+        val reopened = done.undoCompletion(event.key, t + 2 * MIN)
+        val restored = schedule(reopened, t + 2 * MIN)
+        assertEquals(active.alerts, restored.state.alerts)
+        assertTrue(restored.fired.isEmpty())
+        assertEquals(t + 5 * MIN, restored.wake)
+        assertEquals(1, schedule(restored.state, restored.wake).fired.single().count)
+    }
+
+    @Test fun undoPreservesSnoozeAndSilenceAcrossRestart() {
+        val e = event.copy(offsets = listOf(0, 10, 15))
+        val active = schedule(State(Backup(Config(combine=false)),checked=t-16*MIN), e=e).state
+        val saved = listOf(active.alerts[0].copy(silent=true), active.alerts[1].snooze(t+20*MIN))
+        val done = active.dismiss(active.alerts[2]).copy(alerts=saved).complete(e)
+        val json = kotlinx.serialization.json.Json
+        val loaded = json.decodeFromString(State.serializer(), json.encodeToString(State.serializer(), done))
+        val reopened = loaded.undoCompletion(e.key, t+MIN)
+        assertTrue(reopened.completedAlerts.isEmpty())
+        assertEquals(saved, schedule(reopened, t+MIN, e).state.alerts)
+        assertEquals(reopened, reopened.undoCompletion(e.key, t+MIN))
+    }
+
+    @Test fun undoRechecksCalendarAndDoesNotInventOrReviveDismissedAlerts() {
+        val active = schedule().state
+        val done = active.complete(event)
+        val reopened = done.undoCompletion(event.key, t+MIN)
+        assertTrue(reopened.schedule(emptyList(), t+MIN, false).state.alerts.isEmpty())
+        assertTrue(schedule(reopened, t+MIN, event.copy(offsets=emptyList())).state.alerts.isEmpty())
+        val dismissed = active.dismiss(active.alerts.single()).complete(event)
+        assertTrue(dismissed.undoCompletion(event.key, t+MIN).alerts.isEmpty())
+        val legacy = State(completed=mapOf(event.key to event), checked=t+MIN)
+        assertEquals(1, schedule(legacy.undoCompletion(event.key, t+MIN), t+MIN).state.alerts.size)
+        assertTrue(legacy.undoCompletion(event.key, t-MIN).alerts.isEmpty())
+    }
+
     @Test fun duplicatesUseSourceAndEvent() {
         val series = listOf(event,event.copy(end=t+MIN),event.copy(id="device:2"))
         assertEquals(2,State().schedule(series,t,false).fired.size)

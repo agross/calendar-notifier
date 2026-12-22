@@ -64,7 +64,8 @@ data class Config(
     val grouped: Boolean = true, val full: Boolean = true, val avoid: Boolean = true,
     val lock: Boolean = true, val rules: Boolean = false, val silent: String = "+silent",
     val priority: String = "+priority", val alarms: String = "+alarms", val plane: String = "+airplane",
-    val skipConfirm: Boolean = false, val recent: List<Int> = emptyList()
+    val skipConfirm: Boolean = false, val recent: List<Int> = emptyList(),
+    val alertActions: List<AlertChoice> = defaultAlertActions
 ) {
     fun profile(id: String) = profiles[id] ?: defaults
     fun fullScreen(interactive: Boolean) = full && if(interactive) !avoid else lock
@@ -80,6 +81,8 @@ data class Config(
 data class Backup(val config: Config = Config(), val version: Int = 1) {
     fun validate(): Backup {
         require(version == 1 && config.days in 1..30 && config.snoozeDays in 0..30)
+        require(config.alertActions.all { (it.kind == AlertKind.TIME) == (it.minutes != 0) })
+        require(config.alertActions.distinct().size == config.alertActions.size)
         (config.profiles.values + config.defaults).forEach {
             require(it.interval in 1..1440 && it.volume in 0..100 && it.plays in 1..5 && it.pause in 0..30)
             require(it.at in 0..1439 && it.daysBefore in 0..30 && it.limit in 0..100)
@@ -126,11 +129,27 @@ data class Alert(val event: Event, val original: Long, val next: Long = original
 data class State(
     val backup: Backup = Backup(), val alerts: List<Alert> = emptyList(),
     val completed: Map<String,Event> = emptyMap(), val dismissed: Map<String,Long> = emptyMap(),
-    val checked: Long = 0, val log: List<String> = emptyList()
+    val checked: Long = 0, val log: List<String> = emptyList(),
+    val completedAlerts: Map<String,List<Alert>> = emptyMap()
 ) {
     val config get() = backup.config
     fun dismiss(a: Alert) = copy(alerts = alerts - a, dismissed = dismissed + (a.key to a.original))
-    fun complete(e: Event) = copy(completed = completed + (e.key to e), alerts = alerts.filterNot { it.event.key == e.key })
+    fun complete(e: Event): State {
+        if (e.key in completed) return this
+        val (removed, remaining) = alerts.partition { it.event.key == e.key }
+        return copy(completed = completed + (e.key to e), alerts = remaining,
+            completedAlerts = completedAlerts + (e.key to removed))
+    }
+
+    fun undoCompletion(key: String, now: Long): State {
+        val event = completed[key] ?: return this
+        // Older versions saved only the event. Reconstruct due reminders for those records.
+        val restored = completedAlerts[key] ?: event.targets(config.profile(event.cal))
+            .filter { it <= now }.map { Alert(event, it) }.filterNot { it.key in dismissed }
+        // The next scheduling pass checks the current calendar, reminder rows and stop policy.
+        return copy(completed = completed - key, completedAlerts = completedAlerts - key,
+            alerts = alerts + restored)
+    }
 }
 
 data class Pass(val state: State, val fired: List<Alert>, val wake: Long)
@@ -181,6 +200,9 @@ fun State.schedule(events: List<Event>, now: Long, inCall: Boolean, alarmTime: L
             else -> a.fire(now,p).also { fired.add(it) }
         }
         active.add(updated)
+        if (!updated.delayed && updated.count >= 0) {
+            for (choice in config.notificationActions(e, now)) choice.expiresAt(e, p)?.let(::consider)
+        }
         consider(updated.next)
     }
     return Pass(copy(alerts=active, checked=now, dismissed=ignored), fired, wake)

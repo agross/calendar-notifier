@@ -117,50 +117,80 @@ private fun Modifier.clipDay(chosen:Boolean) = background(if(chosen)ink else Col
     Action("Apply changes",c.upcoming||c.snoozed){save(c)}
 }
 
-@Composable fun Alerts(app:Notifier,s:State,snooze:(String)->Unit) {
+internal const val DISMISS_OCCURRENCE_LABEL = "Dismiss all reminders for this occurrence"
+
+@Composable fun Alerts(app:Notifier,s:State,snooze:(String, Boolean)->Unit) {
     var done by remember { mutableStateOf(false) }
     val active=s.alerts.filter { !it.delayed && it.count>=0 }
+    var reopening by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(reopening, s) {
+        val key = reopening ?: return@LaunchedEffect
+        if (key !in s.completed) {
+            if (active.any { it.event.key == key }) done = false
+            reopening = null
+        }
+    }
     Tabs(listOf("Active · ${active.size}","Completed"),if(done)1 else 0){done=it==1}
     if(done) {
         if(s.completed.isEmpty()) Hint("No completed occurrences")
         for(e in s.completed.values.toList().asReversed()) Group {
             Line(e.title,"Undo",e.start.fmt("dd MMM · HH:mm")) {
-                app.refresh("Reopened occurrence"){it.copy(completed=it.completed-e.key)}
+                reopening = e.key
+                app.refresh("Reopened occurrence"){it.undoCompletion(e.key, System.currentTimeMillis())}
             }
         }
     } else {
         if(active.isEmpty()) Hero("All clear","No active alerts","Snoozed entries appear in Agenda",Icons.Default.Done)
         for(a in active) Group {
             Line(a.event.title,a.event.start.fmt(),if(a.silent)"Silenced" else "Next repeat · ${a.next.fmt()}")
-            Row {
-                Button({snooze(a.key)}){Text("Snooze")}
-                TextButton({app.action("Dismiss",a.key)}){Text("Dismiss")}
-                val op=if(a.silent)"Unsilence" else "Silence"
-                TextButton({app.action(op,a.key)}){Text(op)}
-            }
-            Line("Complete occurrence",detail="Clear all its reminders"){app.action("Complete",a.key)}
+            AlertChoices(app, s.config, a, pick = { custom -> snooze(a.key, custom) })
         }
     }
 }
 
-@Composable fun Snooze(app:Notifier,key:String,s:State,back:()->Unit) {
+@Composable fun Snooze(app:Notifier,key:String,s:State,customOnly:Boolean,back:()->Unit) {
     val alert=s.alerts.find { it.key==key }
     if(alert==null) {Hint("No active reminder");return}
     var target by remember { mutableLongStateOf((System.currentTimeMillis()/MIN+15)*MIN) }
     var delay by remember { mutableStateOf("") }
-    fun snooze(t:Long,minutes:Int=0) {app.action("Snooze",key,t,minutes);back()}
+    val profile = s.config.profile(alert.event.cal)
+    val now = currentMinute()
+    fun snooze(t:Long,minutes:Int=0) {
+        if (t / MIN * MIN <= System.currentTimeMillis() || profile.ended(alert.event, t)) return
+        app.action("Snooze",key,t,minutes)
+        back()
+    }
     Heading(alert.event.title)
-    Group {
-        for(m in (listOf(5,15,30,60,1440)+s.config.recent).distinct()) {
-            val time=System.currentTimeMillis()+m*MIN
-            Line(when(m){1440->"1 day";60->"1 hour";else->"$m minutes"},time.fmt("EEE HH:mm")) {
-                snooze(System.currentTimeMillis()+m*MIN,m)
+    Caption("Starts ${alert.event.start.fmt("EEE HH:mm")}")
+    val presets = if (customOnly) emptyList() else s.config.alertActions.filter { it.kind == AlertKind.TIME }.map { SnoozePreset(it.minutes) }
+    val recent = s.config.recent.distinct().map { SnoozePreset(it) }.filterNot { it in presets }
+    for ((title, choices) in listOf("Snooze times" to presets, "Recent custom times" to recent)) {
+        val available = choices.mapNotNull { preset ->
+            preset.target(alert.event, now, profile)?.let { preset to it }
+        }
+        if (available.isEmpty()) continue
+        Caption(title)
+        Group {
+            for ((preset, time) in available) {
+                Line(preset.label, time.fmt("EEE HH:mm")) {
+                    preset.target(alert.event, System.currentTimeMillis(), profile)?.let { snooze(it) }
+                }
             }
         }
     }
-    Field("Custom minutes",delay){delay=it.filter(Char::isDigit).take(6)}
-    val minutes=delay.toIntOrNull()?:0
-    if(minutes>0) Action("Snooze for $minutes min"){snooze(System.currentTimeMillis()+minutes*MIN,minutes)}
+    Caption("Custom time")
+    MinuteField(delay) { delay = it }
+    val minutes = delay.toIntOrNull() ?: 0
+    if (minutes != 0) {
+        val preset = SnoozePreset(minutes)
+        val time = preset.target(alert.event, now, profile)
+        if (time == null) Hint("Choose a future time before reminders stop.")
+        else Action("Snooze until ${time.fmt("dd MMM HH:mm")}") {
+            preset.target(alert.event, System.currentTimeMillis(), profile)?.let { snooze(it, minutes) }
+        }
+    }
     Group { WhenEditor("Return",target){target=it} }
-    Action("Snooze until ${target.fmt("dd MMM HH:mm")}",target>System.currentTimeMillis()){snooze(target)}
+    Action("Snooze until ${target.fmt("dd MMM HH:mm")}",target>now && !profile.ended(alert.event,target)){snooze(target)}
+    if (profile.stop != "Manual") Hint(if (profile.stop == "Start") "Reminders stop at event start." else "Reminders stop after event end.")
+    Hint("Edit your choices in Settings → Alert actions.")
 }
