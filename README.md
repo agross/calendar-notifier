@@ -1,6 +1,6 @@
 # Calendar Notifier
 
-This repository currently contains project tooling only. APKs stay local and are ignored by Git.
+[OpenSpec specifications](openspec/specs/) describe how Calendar Notifier handles events and reminders.
 
 ## Local checks
 
@@ -11,4 +11,4 @@ Run `actionlint` to check GitHub Actions workflows.
 
 CI validates OpenSpec on pull requests, pushes to `main` and `renovate/**`, and manual runs.
 After a successful push build on `main`, CI creates a GitHub release with a commit-based changelog.
-The tag is `0.<CI run number>.0`. Releases contain no APK.
+The tag is `0.<CI run number>.0`.
