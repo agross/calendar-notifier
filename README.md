@@ -13,7 +13,7 @@ Third-party components retain their respective licenses.
 
 ## Build and install
 
-Use JDK 17. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to an Android SDK containing the command-line tools. Put their `bin` directory on `PATH`. Android Studio and Docker are optional. No Docker images are used.
+Local builds use JDK 17 and CI uses JDK 25. Both target JVM 17. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to an Android SDK containing the command-line tools. Put their `bin` directory on `PATH`. Android Studio and Docker are optional. No Docker images are used.
 
 ```sh
 sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-37.1' 'build-tools;36.0.0' 'platform-tools'
