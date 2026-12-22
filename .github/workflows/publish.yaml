@@ -42,7 +42,8 @@ jobs:
           path: unsigned
 
       - name: Install Android signing tools
-        run: sdkmanager 'build-tools;35.0.0'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
 
       - name: Sign and verify APK
         env:
