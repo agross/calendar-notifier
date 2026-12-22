@@ -2,23 +2,18 @@
 
 ## Purpose
 
-Define which settings and local events users can back up and restore.
+Preserve notification settings independently of calendars and their events.
 
 ## Requirements
 
 ### Requirement: Backup scope
 
-A backup SHALL contain global settings, default calendar settings, individual calendar profiles and a collection of app-local events. Active alert and completion state SHALL remain outside this export.
+A backup SHALL contain global settings, default calendar settings and individual calendar profiles. It SHALL exclude calendar entries, active alerts and completion history.
 
-#### Scenario: Local entries
+#### Scenario: Settings export
 
-- **WHEN** the user exports with a local reminder and recurring event present
-- **THEN** both are included alongside the settings
-
-#### Scenario: Empty collection
-
-- **WHEN** there are no local entries
-- **THEN** the export records zero local entries and still contains settings
+- **WHEN** a user exports settings while an alert is active
+- **THEN** the backup includes the configured profiles without the alert or its event
 
 #### Scenario: Portable sounds
 
@@ -27,19 +22,19 @@ A backup SHALL contain global settings, default calendar settings, individual ca
 
 ### Requirement: Restore confirmation
 
-The app SHALL distinguish settings-only restoration from restoration including local events and allow the confirmation prompt to be suppressed.
+The app SHALL restore selected settings without adding or changing calendar entries and allow the confirmation prompt to be suppressed.
 
-#### Scenario: Settings only
+#### Scenario: Confirmation enabled
 
-- **WHEN** the restore selection contains no local events and confirmation is enabled
+- **WHEN** a user selects settings to restore with confirmation enabled
 - **THEN** the prompt explains that settings reset before selected options are applied
-
-#### Scenario: With events
-
-- **WHEN** the selection includes local entries and confirmation is enabled
-- **THEN** the prompt additionally describes insertion of local events
 
 #### Scenario: Confirmation suppressed
 
 - **WHEN** the user previously disabled the restore prompt
 - **THEN** the app starts the selected restore without displaying the prompt again
+
+#### Scenario: Older export
+
+- **WHEN** an earlier backup includes private entries and their profile
+- **THEN** the app ignores those records and restores selected device calendar settings

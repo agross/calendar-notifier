@@ -1,0 +1,9 @@
+<resources>
+    <style name="CalendarTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6F7F3</item>
+        <item name="android:windowSplashScreenBackground">#F6F7F3</item>
+        <item name="android:colorAccent">#00695A</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

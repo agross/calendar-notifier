@@ -1,0 +1,214 @@
+package de.agross.calendar
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.*
+import androidx.activity.compose.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    private var request by mutableStateOf<Intent?>(null)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        request=intent
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if(savedInstanceState==null) request=intent
+        val app = application as Notifier
+        setContent {
+            CalendarTheme {
+                val snapshot by app.live.collectAsState()
+                var page by rememberSaveable { mutableStateOf(if(mandatory.all(app::allowed)) "Agenda" else "Permissions") }
+                var cal by rememberSaveable { mutableStateOf("") }
+                var filter by rememberSaveable { mutableStateOf("") }
+                var selected by rememberSaveable { mutableStateOf("") }
+                val state=snapshot.state
+                val config=state.config
+                val main=listOf("Agenda","Alerts","Calendars","Settings")
+                val icons=listOf(Icons.Default.CalendarToday,Icons.Default.Notifications,Icons.Default.DateRange,Icons.Default.Settings)
+                val profilePages=listOf("Repeat schedule","All-day alerts","Sound & haptics","Quiet hours")
+                fun back() {
+                    page=when(page) {
+                        "Profile" -> "Calendars"
+                        in profilePages -> if(cal.isBlank()) "Settings" else "Profile"
+                        "Notifications","Event automation","Backup & restore","Scheduling activity","Permissions" -> "Settings"
+                        "Snooze" -> "Alerts"
+                        else -> "Agenda"
+                    }
+                }
+                fun save(c:Config) {
+                    app.refresh("Settings updated") { it.copy(backup=it.backup.copy(config=c)) }
+                }
+                LaunchedEffect(request) {
+                    when(request?.action) {
+                        "snooze" -> { selected=request?.data?.schemeSpecificPart.orEmpty();page="Snooze" }
+                        "alerts" -> page="Alerts"
+                    }
+                }
+                BackHandler(page!="Agenda" && (page!="Permissions" || mandatory.all(app::allowed))) { back() }
+                Scaffold(containerColor=paper,bottomBar={
+                    if(page in main) NavigationBar(containerColor=MaterialTheme.colorScheme.surfaceContainer) {
+                        main.forEachIndexed { index,name ->
+                            NavigationBarItem(page==name,{page=name;cal=""},icon={Icon(icons[index],name)},label={Text(name)})
+                        }
+                    }
+                }) { padding ->
+                    key(page) {
+                        Column(Modifier.fillMaxSize().padding(padding).imePadding()
+                            .verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                            if(page!="Agenda") Row(verticalAlignment=Alignment.CenterVertically) {
+                                if(page !in main && (page != "Permissions" || mandatory.all(app::allowed))) IconButton({back()}){ Icon(Icons.AutoMirrored.Filled.ArrowBack,"Back") }
+                                Heading(page)
+                            }
+                            snapshot.error?.let { Hint(it) }
+                            when(page) {
+                                "Agenda" -> Agenda(snapshot,filter,{filter=it},{page=it}) { e ->
+                                    selected=e.key;page="Event"
+                                }
+                                "Agenda options" -> AgendaOptions(config) {save(it);back()}
+                                "Event" -> {
+                                    val e=snapshot.feed.events.find { it.key==selected }
+                                    if(e==null) Hint("Entry no longer available")
+                                    else {
+                                        Hero(e.calendar,e.title,e.start.fmt("EEE, dd MMM · HH:mm"),Icons.Default.Event,snapshot.feed.calendarColor(e.cal))
+                                        Group {
+                                            Line(if(e.allDay) "All day" else "Ends",if(e.allDay) "" else e.end.fmt("dd MMM HH:mm"))
+                                            if(e.location.isNotBlank()) Line("Location",detail=e.location)
+                                            if(e.description.isNotBlank()) Line("Notes",detail=e.description)
+                                            val targets=e.targets(config.profile(e.cal))
+                                            Line("Reminders",detail=targets.joinToString { it.fmt("dd MMM HH:mm") }.ifEmpty {"No alert scheduled"})
+                                        }
+                                        if(e.offsets.isEmpty()) Hint("Agenda only. No configured reminder means no notification or full-screen alert.")
+                                        if(e.key !in state.completed) Action("Complete this occurrence") {
+                                            app.refresh("Completed occurrence"){it.complete(e)};back()
+                                        } else Hint("Completed · Undo in Alerts")
+                                    }
+                                }
+                                "Alerts" -> Alerts(app,state) { selected=it;page="Snooze" }
+                                "Snooze" -> Snooze(app,selected,state){back()}
+                                "Calendars" -> {
+                                    Hero("Default profile","Every ${config.defaults.interval} min","Edit default settings",Icons.Default.Tune) {cal="";page="Settings"}
+                                    Group {
+                                        snapshot.feed.calendars.forEach { (id,name) ->
+                                            val p=config.profile(id)
+                                            Line(name,if(!p.enabled)"Muted" else if(id in config.profiles)"Custom" else "Default",
+                                                "Every ${p.interval} min",calendarColor=snapshot.feed.calendarColor(id)) {
+                                                cal=id
+                                                if(id !in config.profiles) save(config.copy(profiles=config.profiles+(id to p)))
+                                                page="Profile"
+                                            }
+                                        }
+                                    }
+                                }
+                                "Settings","Profile" -> {
+                                    val custom=page=="Profile"
+                                    val p=if(custom) config.profile(cal) else config.defaults
+                                    fun update(profile:Profile) = save(if(custom) config.copy(profiles=config.profiles+(cal to profile)) else config.copy(defaults=profile))
+                                    Caption(if(custom) snapshot.feed.calendars[cal].orEmpty() else "Default profile")
+                                    Group {
+                                        Toggle("Allow alerts",p.enabled){update(p.copy(enabled=it))}
+                                        profilePages.forEachIndexed { i,name ->
+                                            Line(name,listOf("${p.interval} min",if(p.custom)"Custom" else "Default",if(p.speech)"Speech" else "Ringtone",
+                                                if(p.quiet.isEmpty())"Off" else "${p.quiet.size} periods")[i]) {
+                                                if(!custom) cal=""
+                                                page=name
+                                            }
+                                        }
+                                    }
+                                    if(custom) {
+                                        var reset by remember { mutableStateOf(false) }
+                                        Hint("This calendar has its own copy. Changes to defaults won’t affect it.")
+                                        Action("Use defaults again"){reset=true}
+                                        if(reset) Confirm("Remove custom profile?","This calendar will follow future default changes.",{reset=false}){
+                                            save(config.copy(profiles=config.profiles-cal));back()
+                                        }
+                                    } else {
+                                        Caption("App")
+                                        Group {
+                                            listOf("Notifications","Event automation","Permissions","Backup & restore","Scheduling activity").forEach {
+                                                Line(it){page=it}
+                                            }
+                                        }
+                                    }
+                                }
+                                in profilePages -> ProfileEditor(page,config,cal) {save(it);back()}
+                                "Permissions" -> Permissions(app,config){ page="Agenda" }
+                                "Backup & restore" -> BackupScreen(app,state.backup)
+                                "Scheduling activity" -> {
+                                    state.alerts.minOfOrNull { it.next }?.let { Hero("Next repeat",it.fmt("dd MMM HH:mm"),"Active and snoozed reminders",Icons.Default.Schedule) }
+                                    Group { state.log.forEach { Line(it) } }
+                                }
+                                else -> GlobalEditor(page,config){save(it);back()}
+                            }
+                            Spacer(Modifier.height(72.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    override fun onResume() {
+        super.onResume()
+        (application as Notifier).refresh()
+    }
+}
+
+class RingActivity : ComponentActivity() {
+    private var key by mutableStateOf("")
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        key=intent.data?.schemeSpecificPart.orEmpty()
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val app=application as Notifier
+        key=intent.data?.schemeSpecificPart.orEmpty()
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        setContent {
+            val snapshot by app.live.collectAsState()
+            val a=snapshot.state.alerts.firstOrNull { it.key==key && it.count>=0 && !it.silent && !it.delayed }
+            if(a==null) {
+                LaunchedEffect(key){delay(300);finish()}
+            } else CalendarTheme {
+                var picking by remember(key) { mutableStateOf(false) }
+                Surface(Modifier.fillMaxSize(),color=if(picking) paper else ink,contentColor=if(picking) MaterialTheme.colorScheme.onBackground else Color.White) {
+                    Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                        if(picking) Snooze(app,key,snapshot.state){finish()}
+                        else {
+                            Spacer(Modifier.height(48.dp))
+                            Icon(Icons.Default.NotificationsActive,null,Modifier.size(112.dp).background(peach,CircleShape).padding(26.dp),tint=ink)
+                            Text(a.event.calendar,color=mint)
+                            Text(a.event.title,fontSize=34.sp,fontWeight=FontWeight.Bold,lineHeight=40.sp)
+                            Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
+                            Spacer(Modifier.height(32.dp))
+                            Button({app.action("Snooze",key,System.currentTimeMillis()+15*MIN);finish()},
+                                colors=ButtonDefaults.buttonColors(containerColor=mint,contentColor=ink),modifier=Modifier.fillMaxWidth().height(58.dp)) {Text("Snooze for 15 minutes")}
+                            Action("Other time"){picking=true}
+                            for(op in listOf("Dismiss","Silence","Complete")) TextButton({app.action(op,key);finish()}) {
+                                Text(if(op=="Complete") "Complete occurrence" else op,color=Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

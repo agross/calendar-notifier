@@ -27,11 +27,11 @@ The app SHALL classify calendar read and write access as mandatory and add notif
 
 ### Requirement: Calendar changes
 
-The app SHALL re-evaluate both alarm scheduling and event-dependent settings on a matching provider change or an internal calendar change.
+The app SHALL re-evaluate both alarm scheduling and event-dependent settings on a matching provider change or a change to reminder settings.
 
-#### Scenario: Internal edit
+#### Scenario: Calendar edit
 
-- **WHEN** the app receives its calendar-changed action
+- **WHEN** the user changes a reminder in their calendar app and the calendar provider reports the change
 - **THEN** it requests scheduling at the current time and a global settings refresh
 
 #### Scenario: Unrelated provider

@@ -2,9 +2,24 @@
 
 ## Purpose
 
-Describe configurable output and the rules that select it before Android delivers it.
+Define how reminders look, sound and vibrate, and how users can preview an alert before saving settings.
 
 ## Requirements
+
+### Requirement: System appearance
+
+The app SHALL follow Android’s light or dark appearance across the agenda, calendar list, settings and reminder screens.
+
+#### Scenario: Open the app in dark mode
+
+- **WHEN** Android uses dark mode
+- **THEN** the launch background, screens, cards and dialogs use dark surfaces with legible text and controls
+- **AND** calendar markers retain their calendar colors
+
+#### Scenario: Switch back to light mode
+
+- **WHEN** Android switches to light mode
+- **THEN** the app returns to light surfaces without requiring a separate app setting
 
 ### Requirement: Alert output
 
@@ -19,6 +34,81 @@ Calendar settings SHALL offer ringtone, spoken text, vibration pattern and LED s
 
 - **WHEN** the ringtone setting is empty
 - **THEN** the calendar supplies no ringtone to play
+
+### Requirement: Vibration and LED preview
+
+Ringtone and speech previews SHALL use the selected vibration and LED settings even at zero volume.
+
+#### Scenario: Preview an alert
+
+- **WHEN** the user previews a ringtone or speech with Short or Double vibration selected
+- **THEN** the selected pattern plays once for the entire alert, regardless of the number of ringtone plays
+- **AND** stopping the preview, changing settings or leaving the screen cancels its effects without dismissing real reminders
+
+#### Scenario: Preview a notification light
+
+- **WHEN** the user previews an alert with Green or Violet selected
+- **THEN** the app shows that color on screen for up to three seconds even on devices without a notification light
+- **AND** with notification permission it posts a temporary local notification on the corresponding reminder channel
+- **AND** physical light output depends on the device and Android settings
+
+#### Scenario: Preview without audio
+
+- **WHEN** the volume is zero or the ringtone is set to None in ringtone mode
+- **THEN** the user can still preview enabled vibration and LED effects without sound
+- **AND** the app skips each effect set to Off and disables preview if no output remains
+
+### Requirement: Speech preview
+
+The app SHALL let users listen to the first and repeat speech templates separately using a sample event and the current unsaved volume.
+
+#### Scenario: Compare speech templates
+
+- **WHEN** the user edits the first and repeat templates for the sample Design review event on the Work calendar
+- **THEN** the first preview expands the fields as if the meeting starts in ten minutes
+- **AND** the repeat preview uses the same meeting forty minutes after it starts, with twenty minutes remaining
+- **AND** each preview displays the expanded text and has its own playback control
+
+#### Scenario: Listen before saving
+
+- **WHEN** the user previews either template
+- **THEN** the app speaks the displayed sample text using the same speech settings as a reminder without creating an event or scheduling an alert
+- **AND** stopping, editing the template, starting another preview or leaving the screen stops the current utterance
+
+### Requirement: Ringtone volume and preview
+
+The app SHALL offer fixed volume by default and optional increasing volume for each ringtone profile. Playback SHALL leave system volume unchanged.
+
+#### Scenario: Increasing volume
+
+- **WHEN** increasing volume is enabled for an alert with two or more plays
+- **THEN** the first play uses 20% of the selected maximum and successive plays increase in equal steps to the maximum on the final play
+- **AND** each play holds its volume constant throughout the tone
+- **AND** a later reminder for the same event starts the sequence again
+
+#### Scenario: Five plays with pauses
+
+- **WHEN** a preview or reminder uses increasing volume, five plays, a maximum of 65% and a one-second pause
+- **THEN** the app plays the tone at 13%, 26%, 39%, 52% and 65% in order
+- **AND** each of the four pauses starts when the preceding tone finishes
+
+#### Scenario: Single play
+
+- **WHEN** increasing volume is enabled with one play per alert
+- **THEN** the tone plays at the selected maximum throughout
+- **AND** the editor explains that increasing volume requires at least two plays
+
+#### Scenario: Fixed volume
+
+- **WHEN** increasing volume is disabled
+- **THEN** each play uses the selected level throughout
+
+#### Scenario: Preview before saving
+
+- **WHEN** the user previews an audible ringtone
+- **THEN** the app plays one complete alert using the unsaved play count, pause between plays, volume and increasing volume setting
+- **AND** each new preview starts the same volume sequence as a new alert
+- **AND** stopping the preview, changing the settings or leaving the screen cancels playback and pending plays, including during a pause, without scheduling a reminder
 
 ### Requirement: Repeat limit
 
@@ -86,10 +176,10 @@ The app SHALL default to grouping notifications and support separate notificatio
 - **WHEN** grouping is disabled and the event title is empty
 - **THEN** the individual notification uses a localized missing-title label
 
-#### Scenario: Local reminder
+#### Scenario: Calendar reminder
 
-- **WHEN** a local one-time reminder is displayed separately
-- **THEN** its notification identifies it as a reminder rather than a recurring event
+- **WHEN** a calendar reminder is displayed separately
+- **THEN** the notification identifies the event and its calendar
 
 ### Requirement: Full-screen eligibility
 

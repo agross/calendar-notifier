@@ -65,7 +65,7 @@ Stored alerts SHALL default to manual dismissal. A calendar may instead stop rep
 
 #### Scenario: Deleted event
 
-- **WHEN** a stored device or local alert no longer resolves to its event
+- **WHEN** a stored calendar alert no longer resolves to its event
 - **THEN** the scheduler removes the orphaned alert
 
 ### Requirement: Similar alerts
@@ -77,9 +77,9 @@ Automatic consolidation SHALL be enabled by default and compare the event ID and
 - **WHEN** two active candidates have the same source and event ID but different occurrence times
 - **THEN** the similarity check treats them as duplicates
 
-#### Scenario: Separate sources
+#### Scenario: Separate events
 
-- **WHEN** a device and a local event share a numeric ID
+- **WHEN** two calendar entries have the same title and different event IDs
 - **THEN** the similarity check keeps them distinct
 
 #### Scenario: Disabled consolidation

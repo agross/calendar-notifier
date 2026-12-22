@@ -1,0 +1,123 @@
+package de.agross.calendar
+
+import java.time.LocalDateTime
+import kotlinx.serialization.*
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Test
+
+class ScheduleTest {
+    private val t = LocalDateTime.of(2026, 9, 15, 10, 0).ms()
+    private val event = Event("device:1", "work", "Work", "Review", t, t + 60 * MIN, offsets = listOf(0))
+    private val p = Profile()
+    private fun schedule(s: State = State(), now: Long = t, e: Event = event) = s.schedule(listOf(e), now, false)
+
+    @Test fun noConfiguredReminderNeverAlerts() {
+        for (day in listOf(false, true)) for (skip in listOf(false, true)) {
+            val entry = event.copy(allDay = day, offsets = emptyList())
+            val custom = p.copy(custom = true, skipStock = skip, at = 600)
+            assertTrue(entry.targets(custom).isEmpty())
+            val state = State(Backup(Config(defaults = custom)), alerts = listOf(Alert(event,t)))
+            assertTrue(schedule(state,e=entry).state.alerts.isEmpty())
+        }
+    }
+
+    @Test fun originalAndCustomAreIndependent() {
+        val all = event.copy(allDay = true)
+        val custom = p.copy(custom = true, daysBefore = 1)
+        assertEquals(listOf(t, t - DAY - 60 * MIN), all.targets(custom))
+        assertEquals(listOf(t - DAY - 60 * MIN), all.targets(custom.copy(skipStock = true)))
+        assertEquals(listOf(t),event.targets(custom.copy(skipStock = true)))
+        assertTrue(all.targets(custom.copy(enabled = false)).isEmpty())
+    }
+
+    @Test fun missedTicksAndRounding() {
+        val active = schedule().state
+        assertTrue(schedule(active,t+MIN).fired.isEmpty())
+        assertEquals(t+15*MIN,schedule(active,t+12*MIN).fired.single().next)
+        assertEquals(t+6*MIN, Alert(event,t+30000).fire(t+MIN,p).next)
+    }
+
+    @Test fun boundariesAreStrict() {
+        assertFalse(p.copy(stop="Start").ended(event,t))
+        assertTrue(p.copy(stop="Start").ended(event,t+1))
+        assertFalse(p.copy(stop="End").ended(event,event.end))
+        assertTrue(p.copy(stop="End").ended(event,event.end+1))
+        assertFalse(p.ended(event,event.end+1))
+    }
+
+    @Test fun callDefersAndSnoozeRestarts() {
+        val pass = State().schedule(listOf(event),t,true)
+        assertTrue(pass.fired.isEmpty())
+        assertEquals(t+MIN,pass.wake)
+        val delayed = schedule(pass.state,t+MIN).fired.single().snooze(t+5*MIN+45000)
+        val s = pass.state.copy(alerts = listOf(delayed))
+        assertTrue(schedule(s,t+4*MIN).fired.isEmpty())
+        assertEquals(0,schedule(s,t+5*MIN).fired.single().count)
+    }
+
+    @Test fun completionAndDismissalHaveDifferentScopes() {
+        val e = event.copy(offsets = listOf(0,10))
+        val s = State(Backup(Config(combine=false)),checked=t-11*MIN)
+        val active = schedule(s,e=e).state
+        assertEquals(2,active.alerts.size)
+        assertEquals(1,schedule(active.dismiss(active.alerts.first()),e=e).state.alerts.size)
+        val done = active.complete(e)
+        assertTrue(schedule(done,e=e).state.alerts.isEmpty())
+        assertEquals(1,schedule(done,t+DAY,event.copy(start=t+DAY,end=event.end+DAY)).fired.size)
+        assertTrue(active.schedule(emptyList(),t,false).state.alerts.isEmpty())
+    }
+
+    @Test fun duplicatesUseSourceAndEvent() {
+        val series = listOf(event,event.copy(end=t+MIN),event.copy(id="device:2"))
+        assertEquals(2,State().schedule(series,t,false).fired.size)
+        assertEquals(3,State(Backup(Config(combine=false))).schedule(series,t,false).fired.size)
+    }
+
+    @Test fun legacyBackupKeepsDeviceProfilesAndDiscardsPrivateEntries() {
+        val old = """{"entries":[{"title":"Old reminder"}],"config":{"profiles":{"local":{},"42":{"interval":10}}}}"""
+        val restored = Json { ignoreUnknownKeys = true }.decodeFromString<Backup>(old).validate()
+        assertEquals(setOf("42"), restored.config.profiles.keys)
+        assertEquals(10, restored.config.profile("42").interval)
+        assertFalse(Json.encodeToString(restored).contains("entries"))
+    }
+
+    @Test fun agendaBoundsAndInheritedSettings() {
+        val c = Config(profiles=mapOf("work" to p)).copy(defaults=p.copy(interval=10),snoozeDays=0)
+        assertEquals(5,c.profile("work").interval)
+        assertEquals(10,c.profile("other").interval)
+        assertEquals(t,c.window(t,false).first)
+        assertEquals(t-600*MIN,c.copy(earlier=true).window(t,true).first)
+        assertTrue(t+300*DAY in c.window(t,true))
+        assertFalse(t+7*DAY in c.window(t,false))
+    }
+
+    @Test fun markersRespectVisibilityAndEnd() {
+        val e = event.copy(description="Lunch +SILENT")
+        assertTrue(e.matches("+silent",t))
+        assertFalse(e.matches("+silent",e.end))
+        assertFalse(e.copy(visible=false).matches("+silent",t))
+        assertFalse(e.matches("",t))
+    }
+
+    @Test fun presentationAndQuietHours() {
+        val quiet = Quiet(days=setOf(2))
+        assertTrue(quiet.contains(t+15*60*MIN))
+        assertFalse(quiet.contains(t+21*60*MIN))
+        assertFalse(Config().fullScreen(true))
+        assertTrue(Config().fullScreen(false))
+        assertFalse(Config(full=false).fullScreen(false))
+        assertFalse(Alert(event,t,count=3).audible(p.copy(limit=3)))
+        assertFalse(Alert(event,t,silent=true).audible(p))
+        assertTrue(p.speak(event,1,t+40*MIN).contains("ends at"))
+        assertEquals("Review",p.copy(first="{Title}").speak(event,0,t))
+    }
+
+    @Test fun backupRoundTripExcludesAlertState() {
+        val s = schedule().state.copy(backup=Backup(Config(days=3)))
+        val json = Json.encodeToString(s.backup)
+        assertFalse(json.contains("Review"))
+        assertEquals(s.backup,Json.decodeFromString<Backup>(json).validate())
+        assertThrows(IllegalArgumentException::class.java) { Backup(Config(defaults=p.copy(interval=0))).validate() }
+    }
+}
