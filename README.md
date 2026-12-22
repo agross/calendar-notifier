@@ -6,6 +6,11 @@ Calendar Notifier is a Kotlin and Jetpack Compose app for Android 14 and newer. 
 
 See the [behavior specifications](openspec/specs/) and [screen designs](docs/design/README.md).
 
+## License
+
+Calendar Notifier is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+Third-party components retain their respective licenses.
+
 ## Build and install
 
 Use JDK 17. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to an Android SDK containing the command-line tools. Put their `bin` directory on `PATH`. Android Studio and Docker are optional. No Docker images are used.
