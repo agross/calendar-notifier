@@ -8,7 +8,7 @@ See the [behavior specifications](openspec/specs/) and [screen designs](docs/des
 
 ## Build and install
 
-Use JDK 17. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to an Android SDK containing the command-line tools. Put their `bin` directory on `PATH`. Android Studio and Docker are optional. No Docker images are used.
+Local builds use JDK 17 and CI uses JDK 25. Both target JVM 17. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to an Android SDK containing the command-line tools. Put their `bin` directory on `PATH`. Android Studio and Docker are optional. No Docker images are used.
 
 ```sh
 sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
@@ -23,7 +23,7 @@ On the development Mac, run `source .tools/env` from the repository root to use 
 | Tool | Version used |
 | --- | --- |
 | Eclipse Temurin, macOS ARM64 | 17.0.21.1 |
-| Gradle wrapper / Android Gradle Plugin | 8.11.1 / 8.9.2 |
+| Gradle wrapper / Android Gradle Plugin | 9.9.4 / 8.9.2 |
 | Kotlin, Compose compiler and serialization plugins | 2.1.21 |
 | Compose BOM / Activity Compose / kotlinx.serialization JSON | 2025.05.01 / 1.10.1 / 1.8.1 |
 | Android command-line tools / platform-tools | 12.0 / 37.0.3 |
