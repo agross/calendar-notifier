@@ -56,7 +56,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools'
 
       - name: Build APKs, run unit tests and lint
         run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug
