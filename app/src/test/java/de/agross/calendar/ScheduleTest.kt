@@ -162,6 +162,20 @@ class ScheduleTest {
         assertFalse(e.matches("",t))
     }
 
+    @Test fun unchangedCalendarProfileKeepsFollowingDefaults() {
+        val config = Config()
+        val viewed = config.profile("work")
+        val unchanged = config.withCalendarProfile("work", viewed.copy())
+        assertFalse("work" in unchanged.profiles)
+        val changedDefaults = viewed.copy(interval = viewed.interval + 1)
+        assertEquals(changedDefaults, unchanged.copy(defaults = changedDefaults).profile("work"))
+
+        val muted = viewed.copy(enabled = false)
+        val custom = unchanged.withCalendarProfile("work", muted)
+        assertEquals(muted, custom.copy(defaults = changedDefaults).profile("work"))
+        assertEquals(muted, custom.withCalendarProfile("work", muted).profiles["work"])
+    }
+
     @Test fun presentationAndQuietHours() {
         val quiet = Quiet(days=setOf(2))
         assertTrue(quiet.contains(t+15*60*MIN))

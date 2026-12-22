@@ -125,7 +125,6 @@ class MainActivity : ComponentActivity() {
                                             Line(name,if(!p.enabled)"Muted" else if(id in config.profiles)"Custom" else "Default",
                                                 "Every ${p.interval} min",calendarColor=snapshot.feed.calendarColor(id)) {
                                                 cal=id
-                                                if(id !in config.profiles) save(config.copy(profiles=config.profiles+(id to p)))
                                                 page="Profile"
                                             }
                                         }
@@ -134,7 +133,7 @@ class MainActivity : ComponentActivity() {
                                 "Settings","Profile" -> {
                                     val custom=page=="Profile"
                                     val p=if(custom) config.profile(cal) else config.defaults
-                                    fun update(profile:Profile) = save(if(custom) config.copy(profiles=config.profiles+(cal to profile)) else config.copy(defaults=profile))
+                                    fun update(profile:Profile) = save(if(custom) config.withCalendarProfile(cal,profile) else config.copy(defaults=profile))
                                     Caption(if(custom) snapshot.feed.calendars[cal].orEmpty() else "Default profile")
                                     Group {
                                         Toggle("Allow alerts",p.enabled){update(p.copy(enabled=it))}
@@ -146,7 +145,9 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     }
-                                    if(custom) {
+                                    if(custom && cal !in config.profiles) {
+                                        Hint("This calendar follows the default profile until you change a setting.")
+                                    } else if(custom) {
                                         var reset by remember { mutableStateOf(false) }
                                         Hint("This calendar has its own copy. Changes to defaults won’t affect it.")
                                         Action("Use defaults again"){reset=true}
@@ -162,7 +163,11 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
-                                in profilePages -> ProfileEditor(page,config,cal) {save(it);back()}
+                                in profilePages -> ProfileEditor(page,config,cal) { edited ->
+                                    val next = if(cal.isBlank()) edited else config.withCalendarProfile(cal,edited.profile(cal))
+                                    if(next != config) save(next)
+                                    back()
+                                }
                                 "Permissions" -> Permissions(app,config){ page="Agenda" }
                                 "Backup & restore" -> BackupScreen(app,state.backup)
                                 "Scheduling activity" -> {

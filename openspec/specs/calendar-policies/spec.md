@@ -15,9 +15,14 @@ A calendar SHALL use global notification settings until a separate profile is pe
 - **WHEN** the global interval changes and a calendar has no profile
 - **THEN** that calendar uses the changed interval
 
+#### Scenario: Inspecting inherited settings
+
+- **WHEN** a user opens an inherited calendar profile and goes back or saves without changing any settings
+- **THEN** the calendar keeps following the default profile and offers no reset action
+
 #### Scenario: Snapshot
 
-- **WHEN** a user first opens calendar settings with a global interval of five minutes and later changes the global interval to ten minutes
+- **WHEN** a user changes a calendar setting while the global interval is five minutes and later changes the global interval to ten minutes
 - **THEN** the saved calendar profile retains five minutes
 
 #### Scenario: Reset

@@ -68,6 +68,8 @@ data class Config(
     val alertActions: List<AlertChoice> = defaultAlertActions
 ) {
     fun profile(id: String) = profiles[id] ?: defaults
+    fun withCalendarProfile(id: String, edited: Profile) =
+        if (edited == profile(id)) this else copy(profiles = profiles + (id to edited))
     fun fullScreen(interactive: Boolean) = full && if(interactive) !avoid else lock
     fun window(now: Long, delayed: Boolean): LongRange {
         val today = now.local().toLocalDate()
