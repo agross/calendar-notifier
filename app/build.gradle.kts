@@ -13,8 +13,10 @@ android {
         minSdk = 34
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 15
-        versionName = "0.15"
+        val ciRun = providers.gradleProperty("ciRunNumber").orNull?.toInt()
+        // Reserve codes 1 through 15 for builds made before CI releases.
+        versionCode = if (ciRun == null) 15 else 15 + ciRun
+        versionName = if (ciRun == null) "0.15" else "0.$ciRun.0"
     }
     buildFeatures { compose = true }
     compileOptions {

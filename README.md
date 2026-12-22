@@ -14,7 +14,7 @@ sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0
 ./gradlew installDebug
 ```
 
-The last step needs a connected device or running emulator. The installable debug build is `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `de.agross.calendar`. Release signing is not configured.
+The last step needs a connected device or running emulator. The installable debug build is `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `de.agross.calendar`. Local release builds are unsigned. GitHub Actions signs release APKs separately.
 
 On the development Mac, run `source .tools/env` from the repository root to use the ignored project-local installation. The JDK is under `.tools/jdk/Contents/Home` and the SDK under `.tools/sdk`. Other checkouts can use a standard SDK and JDK installation.
 
@@ -44,7 +44,7 @@ On Intel or AMD hosts, replace `arm64-v8a` with `x86_64`. Start the virtual devi
 ## First run and limitations
 
 - Grant calendar and notification access. Phone state is optional and enables delaying alerts during calls. For precise delivery, open **Settings → Permissions → Alarms & reminders**. Without access Android can delay alarms. Full-screen alerts require separate access and depend on screen state and Android policy.
-- Create and edit events, recurrences and reminders in your regular calendar app. Opening a calendar profile copies the defaults. **Use defaults again** restores inheritance. Calendar Notifier does not silence notifications from other calendar apps.
+- Create and edit events, recurrences and reminders in your regular calendar app. Changing a calendar setting creates a separate profile. **Use defaults again** restores inheritance. Calendar Notifier does not silence notifications from other calendar apps.
 - Device entries need an alert or default reminder row. Email-only reminders do not qualify. The scheduler looks 33 days ahead and refreshes on calendar changes, lifecycle events and scheduled checks. Very long advance reminders may fall outside this window.
 - Event rules are opt-in. Do Not Disturb rules require policy access. Airplane mode opens a system settings prompt because ordinary apps cannot toggle it. LED output depends on hardware and notification channel settings.
 - **Backup & restore** exports unencrypted JSON through the system file picker. Protect the file as personal data. Profiles use device calendar IDs and ringtones use device references. Check both after moving to another phone. Active alerts and completion history stay out of exports.
@@ -56,6 +56,17 @@ Run `actionlint` to check GitHub Actions workflows.
 
 ## GitHub Actions
 
-CI validates OpenSpec on pull requests, pushes to `main` and `renovate/**`, and manual runs.
-After a successful push build on `main`, CI creates a GitHub release with a commit-based changelog.
-The tag is `0.<CI run number>.0`.
+Pull requests, pushes to `main` and `renovate/**`, and manual runs validate OpenSpec, build debug and release APKs, run Android lint and JVM tests, and run instrumentation tests on an Android 14 Google APIs x86_64 emulator. Download the debug APK and reports from the workflow run.
+
+Only successful pushes to `main` publish a GitHub release. The release includes a commit changelog, a signed APK and its SHA-256 checksum. The tag and APK version name are `0.<CI run number>.0`. The Android version code is the run number plus 15 to reserve the existing local build numbers.
+
+Before the first push, configure these repository secrets under **Settings → Secrets and variables → Actions**. The publishing job fails before creating a release if signing is unavailable.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded release keystore file |
+| `ANDROID_STORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Signing key alias |
+| `ANDROID_KEY_PASSWORD` | Signing key password, which may match the keystore password |
+
+Keep a secure backup of the release key and reuse it for upgrades. A release signed with a different key cannot update the development build in place. Export settings before uninstalling that build.

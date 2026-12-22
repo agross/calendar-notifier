@@ -2,6 +2,15 @@ name: Publish
 
 on:
   workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_STORE_PASSWORD:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -24,6 +33,24 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download release APK
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: unsigned-apk
+          path: unsigned
+
+      - name: Install Android signing tools
+        run: sdkmanager 'build-tools;35.0.0'
+
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/sign-apk.sh unsigned/app-release-unsigned.apk
 
       - name: Build changelog
         id: changelog
@@ -42,5 +69,8 @@ jobs:
           name: ${{ env.RELEASE_VERSION }}
           commit: ${{ github.sha }}
           body: ${{ steps.changelog.outputs.changelog }}
+          artifacts: calendar-notifier-${{ env.RELEASE_VERSION }}.apk,calendar-notifier-${{ env.RELEASE_VERSION }}.apk.sha256
+          artifactErrorsFailBuild: true
+          immutableCreate: true
           skipIfReleaseExists: true
           makeLatest: true
