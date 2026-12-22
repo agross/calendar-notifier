@@ -100,6 +100,8 @@ class ProviderTest {
             app.refresh("Test", now)
             awaitPosted(true)
             val notification = nm.activeNotifications.single { it.tag==key }.notification
+            assertNotNull(notification.contentIntent)
+            if (!nm.canUseFullScreenIntent()) assertNull(notification.fullScreenIntent)
             assertEquals(listOf("Snooze","Dismiss","Silence"),notification.actions.map { it.title.toString() })
             notification.actions[1].actionIntent.send()
             awaitPosted(false)

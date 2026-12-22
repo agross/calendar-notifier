@@ -8,7 +8,7 @@ import android.provider.CalendarContract.*
 import java.time.*
 
 fun Context.allowed(name: String) = checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
-val mandatory = listOf(READ_CALENDAR, WRITE_CALENDAR, POST_NOTIFICATIONS)
+val mandatory = listOf(READ_CALENDAR, POST_NOTIFICATIONS)
 
 data class Feed(val events: List<Event>, val calendars: Map<String,String>, val colors: Map<String,Int> = emptyMap())
 

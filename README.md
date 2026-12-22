@@ -6,28 +6,33 @@ Calendar Notifier is a Kotlin and Jetpack Compose app for Android 14 and newer. 
 
 See the [behavior specifications](openspec/specs/) and [screen designs](docs/design/README.md).
 
+## License
+
+Calendar Notifier is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+Third-party components retain their respective licenses.
+
 ## Build and install
 
 Local builds use JDK 17 and CI uses JDK 25. Both target JVM 17. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to an Android SDK containing the command-line tools. Put their `bin` directory on `PATH`. Android Studio and Docker are optional. No Docker images are used.
 
 ```sh
-sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-37.1' 'build-tools;36.0.0' 'platform-tools'
 ./gradlew assembleDebug testDebugUnitTest lintDebug
 ./gradlew installDebug
 ```
 
-The last step needs a connected device or running emulator. The installable debug build is `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `de.agross.calendar`. Local release builds are unsigned. GitHub Actions signs release APKs separately.
+The last step needs a connected device or running emulator. The installable debug build is `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `de.therightstuff.calendar_notifier`. Local release builds are unsigned. GitHub Actions signs release APKs separately.
 
 On the development Mac, run `source .tools/env` from the repository root to use the ignored project-local installation. The JDK is under `.tools/jdk/Contents/Home` and the SDK under `.tools/sdk`. Other checkouts can use a standard SDK and JDK installation.
 
 | Tool | Version used |
 | --- | --- |
 | Eclipse Temurin, macOS ARM64 | 17.0.21.1 |
-| Gradle wrapper / Android Gradle Plugin | 9.9.4 / 8.9.2 |
-| Kotlin, Compose compiler and serialization plugins | 2.1.21 |
-| Compose BOM / Activity Compose / kotlinx.serialization JSON | 2025.05.01 / 1.10.1 / 1.8.1 |
+| Gradle wrapper / Android Gradle Plugin | 9.9.4 / 9.5.3 |
+| Compose compiler and serialization plugins | 2.5.0 |
+| Compose BOM / Activity Compose / kotlinx.serialization JSON | 2026.12.00 / 1.10.1 / 1.8.1 |
 | Android command-line tools / platform-tools | 12.0 / 37.0.3 |
-| Android SDK platform / build-tools | API 35 revision 2 / 35.0.0 |
+| Android SDK platform / build-tools | API 37.1 / 36.0.0 |
 | Minimum / target API | 34 / 35 |
 | Android Emulator / Google APIs ARM64 system image | 37.3.10 / API 34 revision 14 |
 | JUnit / AndroidX Test runner / rules | 4.13.2 / 1.6.2 / 1.6.1 |

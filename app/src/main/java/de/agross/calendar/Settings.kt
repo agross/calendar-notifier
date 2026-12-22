@@ -197,8 +197,8 @@ import kotlinx.serialization.*
         val permissions=mandatory + if(c.calls) listOf(READ_PHONE_STATE) else emptyList()
         Caption("Required")
         Group {
-            Line("Read & write calendars",if(mandatory.take(2).all(app::allowed))"Granted" else "Required")
-            Line("Post notifications",if(app.allowed(mandatory.last()))"Granted" else "Required")
+            Line("Read calendars",if(app.allowed(android.Manifest.permission.READ_CALENDAR))"Granted" else "Required")
+            Line("Post notifications",if(app.allowed(android.Manifest.permission.POST_NOTIFICATIONS))"Granted" else "Required")
             if(c.calls) Line("Phone state",if(app.allowed(READ_PHONE_STATE))"Granted" else "Optional","Delay reminders during calls")
         }
         if(!permissions.all(app::allowed)) Action("Grant permissions"){request.launch(permissions.filterNot(app::allowed).toTypedArray())}
