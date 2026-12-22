@@ -2,6 +2,8 @@
 
 Calendar Notifier is a Kotlin and Jetpack Compose app for Android 14 and newer. It reads device calendars and repeats alerts until the configured end condition. Entries without an alert reminder stay silent, including all-day and recurring entries.
 
+<img src="docs/agenda.png" width="320" alt="Calendar Notifier agenda showing the next event and reminder times for three color-coded calendars">
+
 See the [behavior specifications](openspec/specs/) and [screen designs](docs/design/README.md).
 
 ## Build and install
