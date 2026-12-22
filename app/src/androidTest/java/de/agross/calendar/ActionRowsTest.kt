@@ -42,6 +42,27 @@ class ActionRowsTest {
     }
     private fun save() = row("Save changes").performScrollTo().performClick()
 
+    @Test fun draftWidthAppearsInPreviewAndSurvivesSaving() {
+        open()
+        row("Snooze").performClick()
+        row("Width").performClick()
+        row("½").performClick()
+        row("Apply").performClick()
+        row("Preview").performClick()
+        fun previewBounds(label: String) = ui.onNode(hasText(label) and hasAnyAncestor(isDialog()))
+            .fetchSemanticsNode().boundsInRoot
+        val snooze = previewBounds("Snooze")
+        assertEquals(snooze.width, previewBounds("Dismiss").width, 1f)
+        assertTrue(previewBounds("Silence").top > snooze.bottom)
+        row("Close").performClick()
+        assertEquals(initial, saved)
+        save()
+        assertEquals(initial.first().copy(width = ActionWidth.HALF), saved.first())
+        ui.runOnIdle { generation++ }
+        row("Snooze").performClick()
+        ui.onNode(hasText("½") and hasAnyAncestor(isDialog())).assertExists()
+    }
+
     @Test fun previewShowsDraftWithoutSavingOrRunningActions() {
         open()
         move("Custom", "Snooze")

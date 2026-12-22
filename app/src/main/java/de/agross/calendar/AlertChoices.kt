@@ -24,7 +24,13 @@ enum class AlertKind(val title: String) {
 }
 
 @Serializable
-data class AlertChoice(val kind: AlertKind, val minutes: Int = 0) {
+enum class ActionWidth(val label: String) {
+    AUTO("Auto"), THIRD("⅓"), HALF("½"), FULL("Full")
+}
+
+@Serializable
+data class AlertChoice(val kind: AlertKind, val minutes: Int = 0, val width: ActionWidth = ActionWidth.AUTO) {
+    val identity get() = kind to minutes
     constructor(minutes: Int) : this(AlertKind.TIME, minutes)
     val label get() = if (kind == AlertKind.TIME) SnoozePreset(minutes).label else kind.title
     fun command(silent: Boolean) = when (kind) {
@@ -135,22 +141,54 @@ internal fun ActionPreview(actions: List<AlertChoice>, close: () -> Unit) {
 internal fun ActionButtons(choices: List<AlertChoice>, silent: Boolean, select: ((AlertChoice) -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         val columns = (maxWidth.value / (96 * LocalDensity.current.fontScale)).toInt().coerceIn(1, 3)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = columns) {
-            for (choice in choices) {
-                val palette = choice.kind.palette
-                val fullRow = choice.kind == AlertKind.COMPLETE || choice.kind == AlertKind.CUSTOM ||
-                    choice.minutes < 0
-                Button(onClick = { select?.invoke(choice) }, enabled = select != null,
-                    modifier = (if (fullRow) Modifier.fillMaxWidth() else Modifier.weight(1f))
-                        .heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.fill, contentColor = palette.ink,
-                        disabledContainerColor = palette.fill, disabledContentColor = palette.ink),
-                    border = palette.outline,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
-                    Text(choice.buttonTitle(silent), fontSize = 13.sp, textAlign = TextAlign.Center)
+        val gap = 8.dp
+        val available = maxWidth + gap
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (row in actionRows(choices, columns)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (choice in row) {
+                        val size = when (choice.width) {
+                            ActionWidth.AUTO -> Modifier.weight(1f)
+                            ActionWidth.THIRD -> Modifier.width(available / 3 - gap)
+                            ActionWidth.HALF -> Modifier.width(available / 2 - gap)
+                            ActionWidth.FULL -> Modifier.fillMaxWidth()
+                        }
+                        val palette = choice.kind.palette
+                        Button(onClick = { select?.invoke(choice) }, enabled = select != null,
+                            modifier = size.fillMaxHeight().heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.fill, contentColor = palette.ink,
+                                disabledContainerColor = palette.fill, disabledContentColor = palette.ink),
+                            border = palette.outline,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+                            Text(choice.buttonTitle(silent), fontSize = 13.sp, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+// Six units represent both halves and thirds exactly. Auto buttons share leftover space in their row.
+internal fun actionRows(choices: List<AlertChoice>, columns: Int): List<List<AlertChoice>> = buildList {
+    var start = 0
+    var used = 0
+    choices.forEachIndexed { index, choice ->
+        val units = when (choice.width) {
+            ActionWidth.THIRD -> 2
+            ActionWidth.HALF -> 3
+            ActionWidth.FULL -> 6
+            ActionWidth.AUTO -> when {
+                choice.kind == AlertKind.COMPLETE || choice.kind == AlertKind.CUSTOM || choice.minutes < 0 -> 6
+                else -> 6 / columns
+            }
+        }
+        if (used + units > 6) {
+            add(choices.subList(start, index))
+            start = index
+            used = 0
+        }
+        used += units
+    }
+    if (start < choices.size) add(choices.subList(start, choices.size))
 }

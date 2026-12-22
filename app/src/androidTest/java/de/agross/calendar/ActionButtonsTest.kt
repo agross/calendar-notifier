@@ -47,6 +47,24 @@ class ActionButtonsTest {
         assertEquals(AlertChoice(-10), selected)
     }
 
+    @Test fun fixedFractionsKeepTheirWidthEvenOnIncompleteRows() {
+        val actions = listOf(AlertChoice(AlertKind.CUSTOM, width = ActionWidth.THIRD),
+            AlertChoice(AlertKind.SILENCE, width = ActionWidth.HALF),
+            AlertChoice(AlertKind.SNOOZE, width = ActionWidth.HALF),
+            AlertChoice(AlertKind.DISMISS, width = ActionWidth.FULL))
+        ui.setContent { Box(Modifier.width(310.dp)) { ActionButtons(actions, false, null) } }
+        val third = bounds("Custom")
+        val half = bounds("Silence")
+        val full = bounds("Dismiss")
+        val gap = half.left - third.right
+        assertEquals(third.top, half.top)
+        assertEquals(full.width, third.width * 3 + gap * 2, 2f)
+        assertEquals(full.width, half.width * 2 + gap, 2f)
+        assertEquals(half.width, bounds("Snooze").width, 1f)
+        assertTrue(bounds("Snooze").top > half.bottom)
+        assertTrue(full.top > bounds("Snooze").bottom)
+    }
+
     @Test fun largeTextKeepsReorderedActionsAndBlueUnsilence() {
         val order = listOf(AlertKind.SILENCE, AlertKind.CUSTOM, AlertKind.DISMISS, AlertKind.COMPLETE, AlertKind.SNOOZE)
         ui.setContent {

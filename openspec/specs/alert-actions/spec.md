@@ -68,7 +68,7 @@ Active and full-screen alerts SHALL show labeled buttons in the saved order, usi
 - **WHEN** an alert offers all action categories
 - **THEN** Snooze and all preset delays are pastel green, Dismiss is pastel red and Silence is pastel blue
 - **AND** Custom is white with an outline and Dismiss all reminders for this occurrence is dark red with white text
-- **AND** Custom and Dismiss all each occupy a full row at their configured positions
+- **AND** with Auto width, Custom and Dismiss all each occupy a full row at their configured positions
 
 #### Scenario: Silence an alert
 
@@ -79,7 +79,29 @@ Active and full-screen alerts SHALL show labeled buttons in the saved order, usi
 
 - **WHEN** an alert shows minute presets
 - **THEN** the buttons use compact labels such as “In 5 min” and “10 min before start”
-- **AND** the layout uses fewer columns on narrow screens or with larger text without dropping or reordering actions
+- **AND** Auto uses fewer columns on narrow screens or with larger text without dropping or reordering actions
+
+### Requirement: Per-action button width
+
+The Add action and Edit action dialogs SHALL offer Auto, ⅓, ½ and Full for each action. Preview, active alerts and full-screen reminders SHALL lay out the displayed actions in order using their chosen widths. Width SHALL NOT affect duplicate detection, action behavior or notification selection.
+
+#### Scenario: Mix fixed and automatic widths
+
+- **WHEN** an action has a fixed width
+- **THEN** it occupies the selected fraction of a row accounting for gaps, even on an incomplete row
+- **AND** the next action starts a new row if it cannot fit, without moving later actions ahead of it
+- **AND** Full always occupies its own row
+
+#### Scenario: Use automatic sizing
+
+- **WHEN** the user adds an action or restores a width to Auto
+- **THEN** Auto is the default and gives Custom, Dismiss all and delays relative to event start a full row
+- **AND** other Auto actions share the space left by fixed buttons in their row equally
+
+#### Scenario: Preview a changed width
+
+- **WHEN** the user applies a width change and opens Preview before saving
+- **THEN** Preview uses the draft width while real alerts retain the saved width until Save changes
 
 ### Requirement: Preview alert actions
 

@@ -84,7 +84,7 @@ data class Backup(val config: Config = Config(), val version: Int = 1) {
     fun validate(): Backup {
         require(version == 1 && config.days in 1..30 && config.snoozeDays in 0..30)
         require(config.alertActions.all { (it.kind == AlertKind.TIME) == (it.minutes != 0) })
-        require(config.alertActions.distinct().size == config.alertActions.size)
+        require(config.alertActions.distinctBy { it.identity }.size == config.alertActions.size)
         (config.profiles.values + config.defaults).forEach {
             require(it.interval in 1..1440 && it.volume in 0..100 && it.plays in 1..5 && it.pause in 0..30)
             require(it.at in 0..1439 && it.daysBefore in 0..30 && it.limit in 0..100)

@@ -108,7 +108,8 @@ internal fun ActionRows(actions: List<AlertChoice>, edit: (Int) -> Unit, update:
                         }.padding(6.dp).background(palette.fill, CircleShape)
                             .then(palette.outline?.let { Modifier.border(it, CircleShape) } ?: Modifier)
                             .padding(6.dp), tint = palette.ink)
-                    Line(action.label, value) { edit(index) }
+                    val width = action.width.takeUnless { it == ActionWidth.AUTO }?.label.orEmpty()
+                    Line(action.label, listOf(value, width).filter { it.isNotEmpty() }.joinToString(" · ")) { edit(index) }
                 }
                 if (dragging != null && target == index && dragging != action) {
                     val edge = if (index < actions.indexOf(dragging)) Alignment.TopCenter else Alignment.BottomCenter

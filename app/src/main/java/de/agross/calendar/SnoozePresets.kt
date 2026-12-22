@@ -68,8 +68,11 @@ internal fun AlertActionEditor(initial: List<AlertChoice>, save: (List<AlertChoi
         val original = actions.getOrNull(index)
         var kind by remember(index) { mutableStateOf(original?.kind ?: AlertKind.TIME) }
         var input by remember(index) { mutableStateOf(original?.minutes?.takeIf { it != 0 }?.toString().orEmpty()) }
-        val choice = if (kind == AlertKind.TIME) input.toIntOrNull()?.takeIf { it != 0 }?.let { AlertChoice(it) } else AlertChoice(kind)
-        val duplicate = choice != null && choice != original && choice in actions
+        var width by remember(index) { mutableStateOf(original?.width ?: ActionWidth.AUTO) }
+        val choice = if (kind == AlertKind.TIME) {
+            input.toIntOrNull()?.takeIf { it != 0 }?.let { AlertChoice(kind, it, width) }
+        } else AlertChoice(kind, width = width)
+        val duplicate = choice != null && choice.identity != original?.identity && actions.any { it.identity == choice.identity }
         val valid = choice != null && !duplicate
         fun replace(position: Int, value: AlertChoice?) {
             actions = actions.toMutableList().apply {
@@ -89,6 +92,7 @@ internal fun AlertActionEditor(initial: List<AlertChoice>, save: (List<AlertChoi
                         AlertKind.CUSTOM -> Text("Enter a one-time delay or a return date and time for this alert.")
                         else -> Unit
                     }
+                    Choice("Width", width, ActionWidth.entries, { it.label }) { width = it }
                     if (duplicate) Text("This action already exists.", color = MaterialTheme.colorScheme.error)
                     if (original != null) {
                         Row {

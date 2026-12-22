@@ -15,6 +15,12 @@ A backup SHALL contain global settings, default calendar settings and individual
 - **WHEN** a user exports settings while an alert is active
 - **THEN** the backup includes the configured profiles without the alert or its event
 
+#### Scenario: Alert action widths
+
+- **WHEN** a user restores a settings backup
+- **THEN** each action retains its saved width and position
+- **AND** actions from older backups without a width use Auto
+
 #### Scenario: Portable sounds
 
 - **WHEN** a calendar uses a custom ringtone
