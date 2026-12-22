@@ -16,7 +16,7 @@ sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0
 ./gradlew installDebug
 ```
 
-The last step needs a connected device or running emulator. The installable debug build is `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `de.agross.calendar`. Local release builds are unsigned. GitHub Actions signs release APKs separately.
+The last step needs a connected device or running emulator. The installable debug build is `app/build/outputs/apk/debug/app-debug.apk`. The application ID is `de.therightstuff.calendar_notifier`. Local release builds are unsigned. GitHub Actions signs release APKs separately.
 
 On the development Mac, run `source .tools/env` from the repository root to use the ignored project-local installation. The JDK is under `.tools/jdk/Contents/Home` and the SDK under `.tools/sdk`. Other checkouts can use a standard SDK and JDK installation.
 

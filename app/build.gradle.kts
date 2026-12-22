@@ -9,7 +9,7 @@ android {
     namespace = "de.agross.calendar"
     compileSdk = 35
     defaultConfig {
-        applicationId = "de.agross.calendar"
+        applicationId = "de.therightstuff.calendar_notifier"
         minSdk = 34
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
