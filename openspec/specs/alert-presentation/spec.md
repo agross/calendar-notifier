@@ -189,12 +189,28 @@ The app SHALL default to grouping notifications and support separate notificatio
 
 ### Requirement: Full-screen eligibility
 
-The app SHALL evaluate full-screen presentation separately from posting a notification. Full-screen alerts, screen-on interruption suppression and showing alerts over the lock screen default to enabled.
+The app SHALL evaluate full-screen presentation separately from posting a notification. Full-screen alerts default to enabled both while unlocked and over the lock screen. Saved interruption preferences SHALL be respected.
+
+#### Scenario: Optional full-screen access
+
+- **WHEN** the user opens the agenda with required permissions granted, lock-screen alerts enabled and full-screen access missing
+- **THEN** the app offers to open Android’s full-screen notification settings once
+- **AND** declining leaves notifications available and the user can request access later from Permissions
 
 #### Scenario: Screen in use
 
-- **WHEN** a new alert requests full-screen display while the screen is on and the alert activity is hidden
-- **THEN** the default policy declines to open the activity
+- **WHEN** an unsilenced alert fires while unlocked with display over other apps allowed, a high-importance channel and Do Not Disturb off
+- **THEN** the default policy opens the full-screen alert activity for the first ringing reminder and keeps the notification available
+
+#### Scenario: Notification fallback
+
+- **WHEN** the user disables full-screen presentation for the current screen state or Android denies the corresponding special access
+- **THEN** the reminder still posts a notification without forcing an activity to open
+
+#### Scenario: Screen on but locked
+
+- **WHEN** the lock screen is visible and lock-screen alerts and full-screen intent access are enabled
+- **THEN** the app requests a full-screen notification even if unlocked alerts are disabled
 
 #### Scenario: Screen off
 

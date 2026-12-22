@@ -42,6 +42,8 @@ class Output(private val app: Notifier) {
         if(!app.allowed(android.Manifest.permission.POST_NOTIFICATIONS)) return
         val group = c.grouped && active.size > 1
         val fresh = fired.map { it.key }.toSet()
+        val ringing = fired.firstOrNull { !it.silent }
+        val unlocked = power.isInteractive && !app.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
         for(a in active) {
             val e = a.event
             val p = c.profile(e.cal)
@@ -61,8 +63,19 @@ class Output(private val app: Notifier) {
                 builder.addAction(0, label, intent)
             }
             if(group) builder.setGroup("calendar")
-            if(due && c.fullScreen(power.isInteractive) && manager.canUseFullScreenIntent()) {
-                builder.setFullScreenIntent(open(a,"ring"),true)
+            if(due && a.key == ringing?.key && c.fullScreen(unlocked)) {
+                // Android turns full-screen intents into heads-up banners while unlocked.
+                if(!unlocked && manager.canUseFullScreenIntent()) {
+                    builder.setFullScreenIntent(open(a,"ring"),true)
+                } else if(unlocked && android.provider.Settings.canDrawOverlays(app) &&
+                    manager.getNotificationChannel(channel(light)).importance >= NotificationManager.IMPORTANCE_HIGH &&
+                    manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
+                    runCatching {
+                        app.startActivity(android.content.Intent(app,RingActivity::class.java)
+                            .setAction("ring").setData(android.net.Uri.fromParts("alert",a.key,null))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    }.onFailure { Log.w("Calendar","Opening unlocked alert",it) }
+                }
             }
             if(due || previous.none { it.tag == a.key } || a !in old.alerts || old.config != c ||
                 choices != c.notificationActions(e, old.checked) ||
@@ -73,7 +86,7 @@ class Output(private val app: Notifier) {
             .setSmallIcon(R.drawable.bell).setGroup("calendar").setGroupSummary(true)
             .setContentTitle("${active.size} active alerts").setContentIntent(open(active.first(),"alerts"))
             .setOnlyAlertOnce(true).build()) else manager.cancel(2)
-        fired.firstOrNull { !it.silent }?.let { play(it,c.profile(it.event.cal),now) }
+        ringing?.let { play(it,c.profile(it.event.cal),now) }
     }
 
     private fun automate(c: Config, events: List<Event>, now: Long) {

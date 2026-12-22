@@ -136,11 +136,11 @@ import kotlinx.serialization.*
             Toggle("Group notifications",c.grouped){c=c.copy(grouped=it)}
             Toggle("Full-screen alerts",c.full){c=c.copy(full=it)}
             if(c.full) {
-                Toggle("Avoid interruptions",c.avoid,"Use notifications while the screen is on"){c=c.copy(avoid=it)}
+                Toggle("Show while unlocked",!c.avoid,"Open alerts over other apps"){c=c.copy(avoid=!it)}
                 Toggle("Show over lock screen",c.lock){c=c.copy(lock=it)}
             }
         }
-        Hint("Android controls whether a full-screen alert opens. Check special access in Permissions.")
+        if(c.full) Hint("In Permissions, allow Full-screen alerts for the lock screen and Display over other apps for unlocked alerts. Otherwise Android may show a banner.")
     } else {
         Group {Toggle("Enable rules",c.rules){c=c.copy(rules=it)}}
         Hint("Match text anywhere in the title or description of visible active events. Leave a field empty to disable it.")
@@ -151,6 +151,34 @@ import kotlinx.serialization.*
         Hint("Silent takes priority over alarms, then priority only. Grant Do Not Disturb access in Permissions. Android requires you to change airplane mode yourself.")
     }
     Action("Save changes"){save(c)}
+}
+
+@Composable private fun fullScreenSettings(): () -> Unit {
+    val context = LocalContext.current
+    val uri = Uri.parse("package:${context.packageName}")
+    return {
+        runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, uri)) }
+            .onFailure { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)) }
+    }
+}
+
+@Composable fun FullScreenRequest(app: Notifier) {
+    val prefs = remember { app.getSharedPreferences("permission_prompts", 0) }
+    var show by remember { mutableStateOf(!prefs.getBoolean("full_screen", false) &&
+        !app.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) }
+    if (!show) return
+    val openSettings = fullScreenSettings()
+    fun dismiss() {
+        prefs.edit().putBoolean("full_screen", true).apply()
+        show = false
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { dismiss() },
+        title = { Text("Allow full-screen alerts?") },
+        text = { Text("Show reminders with snooze and dismiss controls when your phone is locked or the screen is off. You can skip this and still receive notifications.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { dismiss(); openSettings() }) { Text("Open settings") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { dismiss() }) { Text("Not now") } }
+    )
 }
 
 @Composable fun Permissions(app:Notifier,c:Config,finish:()->Unit) {
@@ -179,7 +207,9 @@ import kotlinx.serialization.*
             Line("Alarms & reminders",if(app.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())"Allowed" else "Inexact"){
                 launch(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
             }
-            Line("Full-screen alerts",if(manager.canUseFullScreenIntent())"Allowed" else "Off"){launch(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)}
+            val openFullScreen = fullScreenSettings()
+            Line("Full-screen alerts",if(manager.canUseFullScreenIntent())"Allowed" else "Off","When locked or the screen is off"){openFullScreen()}
+            Line("Display over other apps",if(Settings.canDrawOverlays(app))"Allowed" else "Off","Open full-screen alerts while unlocked"){launch(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)}
             Line("Do Not Disturb",if(manager.isNotificationPolicyAccessGranted)"Allowed" else "Off"){launch(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS,false)}
             Line("App settings"){launch(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)}
         }

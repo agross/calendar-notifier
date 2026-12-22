@@ -64,6 +64,9 @@ class MainActivity : ComponentActivity() {
                         "alerts" -> page="Alerts"
                     }
                 }
+                if(page == "Agenda" && state.checked > 0 && config.full && config.lock && mandatory.all(app::allowed)) {
+                    FullScreenRequest(app)
+                }
                 BackHandler(page!="Agenda" && (page!="Permissions" || mandatory.all(app::allowed))) { back() }
                 Scaffold(containerColor=paper,bottomBar={
                     if(page in main) NavigationBar(containerColor=MaterialTheme.colorScheme.surfaceContainer) {

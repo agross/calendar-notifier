@@ -61,7 +61,7 @@ data class Config(
     val upcoming: Boolean = true, val snoozed: Boolean = true, val days: Int = 7,
     val snoozeDays: Int = 7, val earlier: Boolean = false, val muted: Boolean = false,
     val unalarmed: Boolean = true, val combine: Boolean = true, val calls: Boolean = true,
-    val grouped: Boolean = true, val full: Boolean = true, val avoid: Boolean = true,
+    val grouped: Boolean = true, val full: Boolean = true, val avoid: Boolean = false,
     val lock: Boolean = true, val rules: Boolean = false, val silent: String = "+silent",
     val priority: String = "+priority", val alarms: String = "+alarms", val plane: String = "+airplane",
     val skipConfirm: Boolean = false, val recent: List<Int> = emptyList(),
