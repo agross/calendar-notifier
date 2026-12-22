@@ -52,17 +52,10 @@ internal fun MinuteField(input: String, edit: (String) -> Unit) {
 internal fun AlertActionEditor(initial: List<AlertChoice>, save: (List<AlertChoice>) -> Unit) {
     var actions by remember { mutableStateOf(initial) }
     var editing by remember { mutableStateOf<Int?>(null) }
-    Hint("Tap an action to edit, move or remove it. Notifications show the first three available actions. Open the alert for the full list.")
+    Hint("Drag the handle to reorder, swipe left or right to remove, or tap to edit. Notifications show the first three available actions. Open the alert for the full list.")
     OutlinedButton({ editing = actions.size }, Modifier.fillMaxWidth()) { Text("Add action") }
     if (actions.isNotEmpty()) Group {
-        actions.forEachIndexed { index, action ->
-            val value = when {
-                action.minutes > 0 -> "+${action.minutes}"
-                action.minutes < 0 -> action.minutes.toString()
-                else -> ""
-            }
-            Line(action.label, value) { editing = index }
-        }
+        ActionRows(actions, edit = { editing = it }, update = { actions = it })
     }
     if (actions.none { it.kind != AlertKind.TIME }) Hint("Dismiss is available if no configured action applies.")
     Action("Save changes") { save(actions) }
