@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - renovate/**
+  pull_request:
+  workflow_dispatch:
+
+# Cancel previous runs when a new commit is pushed.
+concurrency:
+  group: ${{ github.workflow_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  openspec:
+    name: OpenSpec
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Install OpenSpec
+        run: npm ci
+
+      - name: Validate OpenSpec
+        run: npm run validate:openspec
+
+  publish:
+    needs:
+      - openspec
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      !startsWith(github.ref_name, 'renovate/')
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yaml

@@ -1,0 +1,46 @@
+name: Publish
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_VERSION: 0.${{ github.run_number }}.0
+
+jobs:
+  release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Build changelog
+        id: changelog
+        uses: mikepenz/release-changelog-builder-action@v6.6.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          mode: COMMIT
+          toTag: ${{ github.sha }}
+          failOnError: true
+
+      - name: Create release
+        uses: ncipollo/release-action@v1.21.0
+        with:
+          tag: ${{ env.RELEASE_VERSION }}
+          name: ${{ env.RELEASE_VERSION }}
+          commit: ${{ github.sha }}
+          body: ${{ steps.changelog.outputs.changelog }}
+          skipIfReleaseExists: true
+          makeLatest: true
