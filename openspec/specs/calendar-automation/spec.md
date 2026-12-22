@@ -8,17 +8,17 @@ Describe permission selection and how the app evaluates calendar changes and act
 
 ### Requirement: Permission selection
 
-The app SHALL classify calendar read and write access as mandatory and add notification posting to that set from Android API 33.
+On Android 14 (API 34) and later, the app SHALL require only calendar read access and permission to post notifications to complete setup. Release builds SHALL NOT declare calendar write access.
 
-#### Scenario: API 32
+#### Scenario: Required permissions granted
 
-- **WHEN** the app determines mandatory access on API 32
-- **THEN** the set contains calendar read and write access
+- **WHEN** the user grants calendar read access and permission to post notifications
+- **THEN** the user can continue to the agenda without granting calendar write or phone state access
 
-#### Scenario: API 33
+#### Scenario: Required permission missing
 
-- **WHEN** the app determines mandatory access on API 33
-- **THEN** the set also contains notification posting
+- **WHEN** the user has not granted calendar read access or permission to post notifications
+- **THEN** the app disables Continue on the permissions screen
 
 #### Scenario: Call detection
 
