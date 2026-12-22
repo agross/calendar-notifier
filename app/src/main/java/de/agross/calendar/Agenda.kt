@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +55,7 @@ import java.util.*
             Column(Modifier.clipDay(chosen).clickable {day=if(d==day)null else d}.padding(vertical=10.dp).width(40.dp),
                 horizontalAlignment=Alignment.CenterHorizontally) {
                 val color=if(chosen) Color.White else MaterialTheme.colorScheme.onSurface
-                Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW,Locale.getDefault()),color=color,fontSize=12.sp)
+                Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW,LocalConfiguration.current.locales[0]),color=color,fontSize=12.sp)
                 Text(d.dayOfMonth.toString(),color=color,fontWeight=FontWeight.Bold)
                 Row(Modifier.height(6.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
                     entries.asSequence().filter { it.first.local().toLocalDate()==d }
