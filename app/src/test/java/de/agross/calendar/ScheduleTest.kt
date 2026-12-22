@@ -38,12 +38,37 @@ class ScheduleTest {
         assertEquals(t+6*MIN, Alert(event,t+30000).fire(t+MIN,p).next)
     }
 
-    @Test fun boundariesAreStrict() {
-        assertFalse(p.copy(stop="Start").ended(event,t))
+    @Test fun startIsInclusiveAndEndIsExclusive() {
+        assertFalse(p.copy(stop="Start").ended(event,t-1))
+        assertTrue(p.copy(stop="Start").ended(event,t))
         assertTrue(p.copy(stop="Start").ended(event,t+1))
         assertFalse(p.copy(stop="End").ended(event,event.end))
         assertTrue(p.copy(stop="End").ended(event,event.end+1))
         assertFalse(p.ended(event,event.end+1))
+    }
+
+    @Test fun repeatsStopAtStartEvenIfTheNextRepeatIsLater() {
+        val state = State(backup = Backup(Config(defaults = p.copy(stop="Start"))))
+        for (minutes in listOf(3, 5)) {
+            val early = event.copy(offsets = listOf(minutes))
+            val before = schedule(state, t - minutes * MIN, early)
+            assertEquals(1, before.fired.size)
+            assertEquals(t, before.wake)
+            for (now in listOf(t, t + MIN)) {
+                val result = schedule(before.state, now, early)
+                assertTrue(result.fired.isEmpty())
+                assertTrue(result.state.alerts.isEmpty())
+            }
+        }
+    }
+
+    @Test fun explicitStartReminderPlaysOnceWithStartCutoff() {
+        val state = State(backup = Backup(Config(defaults = p.copy(stop="Start"))))
+        val first = schedule(state, t + 500)
+        assertEquals(1, first.fired.size)
+        val next = schedule(first.state, first.wake)
+        assertTrue(next.fired.isEmpty())
+        assertTrue(next.state.alerts.isEmpty())
     }
 
     @Test fun callDefersAndSnoozeRestarts() {

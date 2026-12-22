@@ -19,6 +19,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.*
 import kotlinx.serialization.*
 
+@Composable private fun RepeatEnd(profile: Profile, update: (Profile) -> Unit) {
+    Choice("Stop repeating",profile.stop,listOf("Manual","Start","End"),{
+        when(it){"Start"->"At event start";"End"->"After event end";else->"On dismissal"}
+    }){update(profile.copy(stop=it))}
+}
+
 @Composable fun ProfileEditor(page:String,initial:Config,id:String,save:(Config)->Unit) {
     var c by remember { mutableStateOf(initial) }
     var p by remember { mutableStateOf(initial.profile(id)) }
@@ -26,9 +32,7 @@ import kotlinx.serialization.*
         "Repeat schedule" -> {
             Group {
                 Choice("Repeat every",p.interval,listOf(1,2,3,5,10,15,20,30,60,120),{"$it min"}){p=p.copy(interval=it)}
-                Choice("Stop repeating",p.stop,listOf("Manual","Start","End"),{
-                    when(it){"Start"->"After start";"End"->"After end";else->"On dismissal"}
-                }){p=p.copy(stop=it)}
+                RepeatEnd(p) { p = it }
             }
             Caption("All calendars")
             Group {
@@ -77,8 +81,9 @@ import kotlinx.serialization.*
                 Choice("Vibration",p.vibration,listOf("Off","Short","Double")){p=p.copy(vibration=it)}
                 Choice("LED",p.led,listOf("Off","Violet","Green")){p=p.copy(led=it)}
                 Choice("Repeat limit",p.limit,(0..20).toList(),{if(it==0)"Unlimited" else "$it"}){p=p.copy(limit=it)}
+                RepeatEnd(p) { p = it }
             }
-            Hint("The limit applies to ringtone and vibration. Visual reminders continue. LED availability depends on the device.")
+            Hint("Repeat limit caps ringtone and vibration. Stop repeating ends the whole reminder. LED availability depends on the device.")
         }
         "Quiet hours" -> {
             var editing by remember { mutableIntStateOf(-1) }

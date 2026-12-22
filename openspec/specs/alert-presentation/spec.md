@@ -45,6 +45,12 @@ Ringtone and speech previews SHALL use the selected vibration and LED settings e
 - **THEN** the selected pattern plays once for the entire alert, regardless of the number of ringtone plays
 - **AND** stopping the preview, changing settings or leaving the screen cancels its effects without dismissing real reminders
 
+#### Scenario: Ringer mode suppresses notification vibration
+
+- **WHEN** a user previews a ringtone or speech with vibration enabled
+- **THEN** the app requests the selected pattern as touch feedback, subject to Android’s haptic feedback settings
+- **AND** scheduled reminders continue to use Android’s notification vibration policy
+
 #### Scenario: Preview a notification light
 
 - **WHEN** the user previews an alert with Green or Violet selected

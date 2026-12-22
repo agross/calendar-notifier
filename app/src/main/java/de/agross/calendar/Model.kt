@@ -38,7 +38,7 @@ data class Profile(
     val increasingVolume: Boolean = false
 ) {
     fun ended(e: Event, now: Long) = when(stop) {
-        "Start" -> now > e.start
+        "Start" -> now >= e.start
         "End" -> now > e.end
         else -> false
     }
@@ -164,12 +164,15 @@ fun State.schedule(events: List<Event>, now: Long, inCall: Boolean, alarmTime: L
         val e = a.event
         val p = config.profile(e.cal)
         val waiting = a.delayed && a.next > now
-        if(p.ended(e,now) || (!waiting && config.combine && !seen.add(e.id))) {
+        // A calendar reminder set for the start itself gets one delivery, even if Android wakes late.
+        val firstAtStart = p.stop == "Start" && a.original == e.start && !a.delayed &&
+            (a.count < 0 || (a.count == 0 && now < a.next))
+        if((p.ended(e,now) && !firstAtStart) || (!waiting && config.combine && !seen.add(e.id))) {
             ignored[a.key] = a.original
             continue
         }
         when(p.stop) {
-            "Start" -> consider(e.start + 1)
+            "Start" -> consider(e.start)
             "End" -> consider(e.end + 1)
         }
         val updated = when {

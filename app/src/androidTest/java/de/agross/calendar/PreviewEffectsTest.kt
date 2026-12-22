@@ -12,6 +12,11 @@ import org.junit.Test
 class PreviewEffectsTest {
     @get:Rule val grants = GrantPermissionRule.grant(POST_NOTIFICATIONS)
 
+    @Test fun previewUsesTouchFeedbackWhileRemindersUseNotificationPolicy() {
+        assertEquals(android.os.VibrationAttributes.USAGE_TOUCH, vibrationAttributes(preview = true).usage)
+        assertEquals(android.os.VibrationAttributes.USAGE_NOTIFICATION, vibrationAttributes(preview = false).usage)
+    }
+
     @Test fun vibrationMatchesAlertPatterns() {
         assertNull(vibrationPattern("Off"))
         assertArrayEquals(longArrayOf(0, 300), vibrationPattern("Short"))

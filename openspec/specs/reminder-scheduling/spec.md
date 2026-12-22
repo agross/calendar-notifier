@@ -46,7 +46,7 @@ The scheduler SHALL advance from the scheduling anchor to a future interval boun
 
 ### Requirement: End conditions
 
-Stored alerts SHALL default to manual dismissal. A calendar may instead stop repeats after the event begins or ends.
+Stored alerts SHALL default to manual dismissal. A calendar may instead stop repeats at event start or after event end. Repeat schedule and Sound & haptics SHALL edit the same stop policy independently of the numeric ringtone and vibration limit.
 
 #### Scenario: Manual
 
@@ -55,8 +55,14 @@ Stored alerts SHALL default to manual dismissal. A calendar may instead stop rep
 
 #### Scenario: Start boundary
 
-- **WHEN** the start policy is selected and processing occurs exactly at the start
-- **THEN** the time check still permits the alert and a later check dismisses it
+- **WHEN** At event start is selected for a reminder delivered before the event
+- **THEN** the scheduler checks at the event start even if the next repeat would be later
+- **AND** it removes the active reminder without firing a repeat at or after the start
+
+#### Scenario: Explicit start reminder
+
+- **WHEN** the calendar explicitly requests a reminder at event start and the start policy is selected
+- **THEN** that reminder is delivered once without repeating
 
 #### Scenario: End boundary
 

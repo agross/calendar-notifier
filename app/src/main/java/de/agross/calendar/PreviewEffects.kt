@@ -22,10 +22,15 @@ internal fun vibrationPattern(setting: String): LongArray? = when (setting) {
     else -> null
 }
 
-internal fun Vibrator.vibrateAlert(setting: String) {
+// Preview taps use touch feedback, which Android controls separately from the ringer.
+internal fun vibrationAttributes(preview: Boolean): VibrationAttributes =
+    VibrationAttributes.createForUsage(
+        if (preview) VibrationAttributes.USAGE_TOUCH else VibrationAttributes.USAGE_NOTIFICATION
+    )
+
+internal fun Vibrator.vibrateAlert(setting: String, preview: Boolean = false) {
     val pattern = vibrationPattern(setting) ?: return
-    vibrate(VibrationEffect.createWaveform(pattern, -1),
-        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION))
+    vibrate(VibrationEffect.createWaveform(pattern, -1), vibrationAttributes(preview))
 }
 
 internal fun ledColor(setting: String): Int? = when (setting) {
@@ -64,7 +69,7 @@ internal class PreviewEffects(context: Context, private val profile: Profile) {
     fun start(context: Context) {
         if (!available) return
         started = SystemClock.elapsedRealtime()
-        vibrator.vibrateAlert(profile.vibration)
+        vibrator.vibrateAlert(profile.vibration, preview = true)
         if (color != null && context.checkSelfPermission(POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             val notification = Notification.Builder(context, manager.reminderChannel(profile.led))
                 .setSmallIcon(R.drawable.bell).setContentTitle("LED preview · ${profile.led}")
