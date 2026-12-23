@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 
 internal fun replayModel(model: String, initial: Int, states: Int, edges: Int,
     replay: (String, Int, List<Int>, List<Int>) -> Unit) {
-    val inputs = mutableSetOf<String>()
+    val inputs = mutableMapOf<String, String>()
     val sources = mutableSetOf<String>()
     val targets = mutableSetOf<String>()
     fun row(text: String) = text.removeSurrounding("<<", ">>").split(", ").map(String::toInt)
@@ -15,7 +15,13 @@ internal fun replayModel(model: String, initial: Int, states: Int, edges: Int,
             generated = line.substringBefore(' ').toInt()
         if (!line.startsWith("\"STEP|")) return@forEachLine
         val fields = line.removeSurrounding("\"").split('|')
-        check(fields.size == 5 && inputs.add(line.substringBeforeLast('|'))) { line }
+        check(fields.size == 5) { line }
+        // Temporal checking can evaluate the same action again. Reject conflicting successors.
+        val prior = inputs.putIfAbsent(line.substringBeforeLast('|'), fields[4])
+        if (prior != null) {
+            assertEquals(line, prior, fields[4])
+            return@forEachLine
+        }
         sources.add(fields[3])
         targets.add(fields[4])
         try {

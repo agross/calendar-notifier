@@ -28,6 +28,21 @@ Each row starts from a fresh logical state. The test calls Kotlin scheduling, co
 
 The settings describe combination across occurrences. To see the consequence, run TLC on `Occurrences` with [OccurrenceIsolation.cfg](OccurrenceIsolation.cfg). This diagnostic intentionally fails. A first scan at minute 3 fires reminder 3 and records reminder 2 as dismissed, even though they belong to different occurrences. With combination off both fire. The passing suite checks the current policy and keeps this alternative requirement separate.
 
+## Additional bounded checks
+
+Run `./gradlew testDebugUnitTest` for all replay tests. Each model covers its own state space. The suite does not explore every combination of failures across models.
+
+| Model | States | Transitions | Scope |
+| --- | ---: | ---: | --- |
+| [CalendarChanges](CalendarChanges.tla) | 324 | 1,936 | Deletion, restoration, changing the reminder offset and moving the event while keeping the reminder time |
+| [Wakeups](Wakeups.tla) | 1,440 | 1,440 | 720 scheduling inputs and their stable results, including repeat alignment, calls, snoozes, stop policies, rules and fallback. Button expiry is excluded. |
+| [Persistence](Persistence.tla) | 14 | 33 | Crash before or after a whole-snapshot write, failed writes, publication and restart at the original reminder minute |
+| [ConcurrentActions](ConcurrentActions.tla) | 320 | 577 | Four senders each submit once. Refresh, snooze A, dismiss A and dismiss B can arrive in any order, including during another command. |
+
+The persistence model assumes each write either succeeds atomically or leaves the previous snapshot intact. A crash before commit can lose a pending dismissal. After commit, recovery must preserve it even if publication never happened. The JVM test simulates the disk with a JSON string.
+
+The concurrency model assumes the single worker in [Notifier](../../app/src/main/java/de/agross/calendar/Notifier.kt) processes commands in queue order. It checks that a stale snooze cannot revive a dismissal and that unrelated edits survive. Weak fairness requires the worker to make progress whenever work remains. The test simulates the queue and calls Kotlin state operations at a fixed minute. It does not exercise Android threads, alarms or storage. TLC can print an edge more than once during temporal checking. Replay checks that repeated inputs have identical results and counts unique edges against TLC’s generated total.
+
 ## Read a trace
 
 One occurrence has reminders at minutes 2 and 3. Time advances independently of scans, so a scan can be late. The calendar can remove or restore either reminder between steps. `checked` records the last scan minute.

@@ -29,7 +29,7 @@ val fetchTlc = tasks.register("fetchReminderTlc") {
 
 val modelDir = rootProject.file("docs/tla")
 // Independent bounded models keep the cross-product of unrelated choices out of TLC.
-listOf("ReminderTransitions", "Occurrences", "CalendarChanges", "Wakeups", "Persistence").forEach { model ->
+listOf("ReminderTransitions", "Occurrences", "CalendarChanges", "Wakeups", "Persistence", "ConcurrentActions").forEach { model ->
     val base = model == "ReminderTransitions"
     val name = if (base) "transitions" else model
     val trace = layout.buildDirectory.file("generated/tla/$name.txt").get().asFile
