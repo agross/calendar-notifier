@@ -61,8 +61,10 @@ class ActionButtonsTest {
         assertEquals(full.width, third.width * 3 + gap * 2, 2f)
         assertEquals(full.width, half.width * 2 + gap, 2f)
         assertEquals(half.width, bounds("Snooze").width, 1f)
-        assertTrue(bounds("Snooze").top > half.bottom)
-        assertTrue(full.top > bounds("Snooze").bottom)
+        val expectedGap = with(ui.density) { 16.dp.toPx() }
+        assertEquals(expectedGap, gap, 1f)
+        assertEquals(expectedGap, bounds("Snooze").top - half.bottom, 1f)
+        assertEquals(expectedGap, full.top - bounds("Snooze").bottom, 1f)
     }
 
     @Test fun largeTextKeepsReorderedActionsAndBlueUnsilence() {

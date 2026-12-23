@@ -225,7 +225,7 @@ class RingActivity : ComponentActivity() {
                             Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
                             Spacer(Modifier.height(32.dp))
                             Surface(shape=MaterialTheme.shapes.large, color=MaterialTheme.colorScheme.surfaceContainer) {
-                                Box(Modifier.padding(12.dp)) {
+                                Box(Modifier.padding(16.dp)) {
                                     AlertChoices(app, snapshot.state.config, a, pick = { custom = it }, close = { finish() })
                                 }
                             }

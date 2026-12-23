@@ -139,11 +139,11 @@ internal fun ActionPreview(actions: List<AlertChoice>, close: () -> Unit) {
 
 @Composable
 internal fun ActionButtons(choices: List<AlertChoice>, silent: Boolean, select: ((AlertChoice) -> Unit)?) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = (maxWidth.value / (96 * LocalDensity.current.fontScale)).toInt().coerceIn(1, 3)
-        val gap = 8.dp
+        val gap = 16.dp
         val available = maxWidth + gap
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in actionRows(choices, columns)) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (choice in row) {

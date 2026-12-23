@@ -81,6 +81,12 @@ Active and full-screen alerts SHALL show labeled buttons in the saved order, usi
 - **THEN** the buttons use compact labels such as “In 5 min” and “10 min before start”
 - **AND** Auto uses fewer columns on narrow screens or with larger text without dropping or reordering actions
 
+#### Scenario: Consistent spacing between choices
+
+- **WHEN** the preview, an active alert or a full-screen reminder displays action buttons
+- **THEN** adjacent buttons and rows have 16 dp gaps
+- **AND** the full-screen action panel has 16 dp of padding on all sides
+
 ### Requirement: Per-action button width
 
 The Add action and Edit action dialogs SHALL offer Auto, ⅓, ½ and Full for each action. Preview, active alerts and full-screen reminders SHALL lay out the displayed actions in order using their chosen widths. Width SHALL NOT affect duplicate detection, action behavior or notification selection.
