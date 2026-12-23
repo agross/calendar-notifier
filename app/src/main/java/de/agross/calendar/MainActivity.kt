@@ -230,6 +230,17 @@ class RingActivity : ComponentActivity() {
             if(a==null) {
                 LaunchedEffect(key){delay(300);finish()}
             } else CalendarTheme {
+                LaunchedEffect(key) {
+                    if (getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
+                        val keepOn = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        window.addFlags(keepOn)
+                        try {
+                            delay(60_000L)
+                        } finally {
+                            window.clearFlags(keepOn)
+                        }
+                    }
+                }
                 var picking by remember(key) { mutableStateOf(false) }
                 BackHandler(picking) { picking = false }
                 Surface(Modifier.fillMaxSize(),color=if(picking) paper else ink,contentColor=if(picking) MaterialTheme.colorScheme.onBackground else Color.White) {

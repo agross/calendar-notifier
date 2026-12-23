@@ -191,6 +191,13 @@ The app SHALL default to grouping notifications and support separate notificatio
 
 The app SHALL evaluate full-screen presentation separately from posting a notification. Full-screen alerts default to enabled both while unlocked and over the lock screen. Saved interruption preferences SHALL be respected.
 
+#### Scenario: Keep a locked phone awake for a due reminder
+
+- **WHEN** a full-screen reminder opens while the phone is locked
+- **THEN** the app requests that the screen turn on and prevents automatic sleep for the first minute while the reminder is visible
+- **AND** the app releases that request when the minute ends or the reminder closes, whichever comes first
+- **AND** the user can still turn the screen off manually
+
 #### Scenario: Fit reminder choices on screen
 
 - **WHEN** a full-screen reminder opens
