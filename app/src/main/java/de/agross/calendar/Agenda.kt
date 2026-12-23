@@ -124,7 +124,7 @@ private fun Modifier.clipDay(chosen:Boolean) = background(if(chosen)ink else Col
 
 internal const val DISMISS_OCCURRENCE_LABEL = "Dismiss all reminders for this occurrence"
 
-@Composable fun Alerts(app:Notifier,s:State,snooze:(String, Boolean)->Unit) {
+@Composable fun Alerts(app:Notifier,s:State,snooze:(String)->Unit) {
     var done by remember { mutableStateOf(false) }
     val active=s.alerts.filter { !it.delayed && it.count>=0 }
     var reopening by remember { mutableStateOf<String?>(null) }
@@ -148,12 +148,12 @@ internal const val DISMISS_OCCURRENCE_LABEL = "Dismiss all reminders for this oc
         if(active.isEmpty()) Hero("All clear","No active alerts","Snoozed entries appear in Agenda",Icons.Default.Done)
         for(a in active) Group {
             Line(a.event.title,a.event.start.fmt(),if(a.silent)"Silenced" else "Next repeat · ${a.next.fmt()}")
-            AlertChoices(app, s.config, a, pick = { custom -> snooze(a.key, custom) })
+            AlertChoices(app, s.config, a, pick = { snooze(a.key) })
         }
     }
 }
 
-@Composable fun Snooze(app:Notifier,key:String,s:State,customOnly:Boolean,back:()->Unit) {
+@Composable fun Snooze(app:Notifier,key:String,s:State,back:()->Unit) {
     val alert=s.alerts.find { it.key==key }
     if(alert==null) {Hint("No active reminder");return}
     var target by remember { mutableLongStateOf((System.currentTimeMillis()/MIN+15)*MIN) }
@@ -167,7 +167,7 @@ internal const val DISMISS_OCCURRENCE_LABEL = "Dismiss all reminders for this oc
     }
     Heading(alert.event.title)
     Caption("Starts ${alert.event.start.fmt("EEE HH:mm")}")
-    val presets = if (customOnly) emptyList() else s.config.alertActions.filter { it.kind == AlertKind.TIME }.map { SnoozePreset(it.minutes) }
+    val presets = s.config.alertActions.filter { it.kind == AlertKind.TIME }.map { SnoozePreset(it.minutes) }
     val recent = s.config.recent.distinct().map { SnoozePreset(it) }.filterNot { it in presets }
     for ((title, choices) in listOf("Snooze times" to presets, "Recent custom times" to recent)) {
         val available = choices.mapNotNull { preset ->

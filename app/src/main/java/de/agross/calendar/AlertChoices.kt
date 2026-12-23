@@ -31,15 +31,19 @@ enum class ActionWidth(val label: String) {
 @Serializable
 data class AlertChoice(val kind: AlertKind, val minutes: Int = 0, val width: ActionWidth = ActionWidth.AUTO) {
     val identity get() = kind to minutes
+    val snoozeMinutes get() = when (kind) {
+        AlertKind.SNOOZE -> 10
+        AlertKind.TIME -> minutes
+        else -> null
+    }
     constructor(minutes: Int) : this(AlertKind.TIME, minutes)
     val label get() = if (kind == AlertKind.TIME) SnoozePreset(minutes).label else kind.title
     fun command(silent: Boolean) = when (kind) {
-        AlertKind.SNOOZE -> "snooze"
+        AlertKind.SNOOZE, AlertKind.TIME -> "snooze:$snoozeMinutes"
         AlertKind.CUSTOM -> "custom"
         AlertKind.DISMISS -> "Dismiss"
         AlertKind.COMPLETE -> "Complete"
         AlertKind.SILENCE -> if (silent) "Unsilence" else "Silence"
-        AlertKind.TIME -> "snooze:$minutes"
     }
     fun title(silent: Boolean) = if (kind == AlertKind.SILENCE && silent) "Unsilence" else label
 }
@@ -53,7 +57,8 @@ internal val defaultAlertActions = listOf(
 internal fun Config.availableActions(event: Event, now: Long): List<AlertChoice> {
     val profile = profile(event.cal)
     return alertActions.filter { choice ->
-        choice.kind != AlertKind.TIME || SnoozePreset(choice.minutes).target(event, now, profile) != null
+        val delay = choice.snoozeMinutes ?: return@filter true
+        SnoozePreset(delay).target(event, now, profile) != null
     }.ifEmpty { listOf(AlertChoice(AlertKind.DISMISS)) }
 }
 
@@ -61,14 +66,14 @@ internal fun Config.notificationActions(event: Event, now: Long) = availableActi
 
 // A notification can outlive a button's target even when no repeat is due.
 internal fun AlertChoice.expiresAt(event: Event, profile: Profile): Long? {
-    if (kind != AlertKind.TIME) return null
-    if (minutes < 0) return event.start / MIN * MIN + minutes * MIN
+    val delay = snoozeMinutes ?: return null
+    if (delay < 0) return event.start / MIN * MIN + delay * MIN
     val firstBlockedMinute = when (profile.stop) {
         "Start" -> (event.start + MIN - 1) / MIN
         "End" -> event.end / MIN + 1
         else -> return null
     }
-    return (firstBlockedMinute - minutes) * MIN
+    return (firstBlockedMinute - delay) * MIN
 }
 
 @Composable
@@ -105,12 +110,11 @@ internal fun AlertChoice.buttonTitle(silent: Boolean) = when (kind) {
 }
 
 @Composable
-internal fun AlertChoices(app: Notifier, config: Config, alert: Alert, pick: (Boolean) -> Unit, close: () -> Unit = {}) {
+internal fun AlertChoices(app: Notifier, config: Config, alert: Alert, pick: () -> Unit, close: () -> Unit = {}) {
     val choices = config.availableActions(alert.event, currentMinute())
     ActionButtons(choices, alert.silent) { choice ->
         when (choice.kind) {
-            AlertKind.SNOOZE -> pick(false)
-            AlertKind.CUSTOM -> pick(true)
+            AlertKind.CUSTOM -> pick()
             else -> {
                 app.action(choice.command(alert.silent), alert.key)
                 close()

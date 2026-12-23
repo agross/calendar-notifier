@@ -58,7 +58,7 @@ class Output(private val app: Notifier) {
             val choices = c.notificationActions(e, now)
             for (choice in choices) {
                 val op = choice.command(a.silent)
-                val intent = if (op == "snooze" || op == "custom") open(a, op) else app.command(op, a.key)
+                val intent = if (op == "custom") open(a, op) else app.command(op, a.key)
                 val label = if (choice.kind == AlertKind.COMPLETE) "Dismiss all" else choice.title(a.silent)
                 builder.addAction(0, label, intent)
             }

@@ -10,14 +10,27 @@ Distinguish operations on one alert from operations on an entire occurrence.
 
 Snoozing SHALL move an alert back to pending, set its next reminder to the selected minute and reset its repeat count.
 
+The Snooze action SHALL snooze the alert for 10 minutes from now without opening a picker. Custom SHALL open the full picker with configured delays, recent custom times, signed minute entry and a date and time selector.
+
 #### Scenario: Custom target
 
 - **WHEN** a repeated alert is successfully snoozed to 14:32:45
 - **THEN** its next target is 14:32:00 and its repeat count is zero
 
-#### Scenario: Quick choices
+#### Scenario: Snooze in one tap
 
-- **WHEN** the user opens Snooze from an active alert, notification or full-screen reminder
+- **WHEN** the user taps Snooze at 09:30 on an active alert, notification or full-screen reminder
+- **THEN** the alert stops immediately and returns at 09:40 without further input
+- **AND** this works even if the user removed the 10-minute preset
+
+#### Scenario: Default delay exceeds the stop policy
+
+- **WHEN** the event’s stop policy rules out a reminder 10 minutes from now
+- **THEN** Snooze is omitted and Custom still offers any valid shorter delays when configured
+
+#### Scenario: Quick choices in Custom
+
+- **WHEN** the user opens Custom from an active alert, notification or full-screen reminder
 - **THEN** the same list offers 5, 10, 15, 30 and 60 minutes from now, one day from now and 10 minutes before event start by default
 - **AND** only future choices allowed by the event’s stop policy appear
 
@@ -52,7 +65,7 @@ Settings SHALL provide an ordered list of alert actions shared by all calendars 
 
 - **WHEN** the user adds, edits, moves or removes choices and saves
 - **THEN** the saved order survives app restarts and settings backup and restore
-- **AND** Snooze opens a picker with the configured delays, recent custom times and one-time time entry
+- **AND** Custom lists the applicable saved delays in their configured order
 
 #### Scenario: Reusing a delay
 

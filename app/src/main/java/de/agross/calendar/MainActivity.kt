@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                         "Profile" -> "Calendars"
                         in profilePages -> if(cal.isBlank()) "Settings" else "Profile"
                         "Alert actions","Notifications","Event automation","Backup & restore","Scheduling activity","Permissions" -> "Settings"
-                        "Snooze", "Custom snooze" -> "Alerts"
+                        "Custom snooze" -> "Alerts"
                         else -> "Agenda"
                     }
                 }
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     when(request?.action) {
                         "snooze", "custom" -> {
                             selected=request?.data?.schemeSpecificPart.orEmpty()
-                            page=if (request?.action == "custom") "Custom snooze" else "Snooze"
+                            page="Custom snooze"
                         }
                         "alerts" -> page="Alerts"
                     }
@@ -106,11 +106,11 @@ class MainActivity : ComponentActivity() {
                                         } else Hint("Completed · Undo in Alerts")
                                     }
                                 }
-                                "Alerts" -> Alerts(app,state) { key, custom ->
+                                "Alerts" -> Alerts(app,state) { key ->
                                     selected=key
-                                    page=if (custom) "Custom snooze" else "Snooze"
+                                    page="Custom snooze"
                                 }
-                                "Snooze", "Custom snooze" -> key(selected) { Snooze(app,selected,state,page=="Custom snooze"){back()} }
+                                "Custom snooze" -> key(selected) { Snooze(app,selected,state){back()} }
                                 "Alert actions" -> AlertActionEditor(config.alertActions) { actions ->
                                     app.refresh("Updated alert actions") { current ->
                                         current.copy(backup=current.backup.copy(config=current.config.copy(alertActions=actions)))
@@ -230,14 +230,13 @@ class RingActivity : ComponentActivity() {
             if(a==null) {
                 LaunchedEffect(key){delay(300);finish()}
             } else CalendarTheme {
-                var custom by remember(key) { mutableStateOf<Boolean?>(null) }
-                val picking = custom != null
-                BackHandler(picking) { custom = null }
+                var picking by remember(key) { mutableStateOf(false) }
+                BackHandler(picking) { picking = false }
                 Surface(Modifier.fillMaxSize(),color=if(picking) paper else ink,contentColor=if(picking) MaterialTheme.colorScheme.onBackground else Color.White) {
                     if (picking) {
                         Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
-                            Snooze(app,key,snapshot.state,custom == true){finish()}
+                            Snooze(app,key,snapshot.state){finish()}
                         }
                     } else {
                         RingLayout(Modifier.systemBarsPadding()) {
@@ -246,7 +245,7 @@ class RingActivity : ComponentActivity() {
                             Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
                             Surface(shape=MaterialTheme.shapes.large, color=MaterialTheme.colorScheme.surfaceContainer) {
                                 Box(Modifier.padding(16.dp)) {
-                                    AlertChoices(app, snapshot.state.config, a, pick = { custom = it }, close = { finish() })
+                                    AlertChoices(app, snapshot.state.config, a, pick = { picking = true }, close = { finish() })
                                 }
                             }
                         }

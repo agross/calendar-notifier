@@ -40,6 +40,17 @@ class SnoozePresetTest {
         assertEquals(at + 5*MIN, returned.wake)
     }
 
+    @Test fun snoozeUsesTenMinutesWithoutAPresetAndExpiresBeforeCustom() {
+        val snooze = AlertChoice(AlertKind.SNOOZE)
+        val custom = AlertChoice(AlertKind.CUSTOM)
+        val config = Config(defaults = Profile(stop = "Start"), alertActions = listOf(snooze, custom, AlertChoice(5)))
+        assertEquals("snooze:10", config.notificationActions(event, now).first().command(false))
+        assertEquals("custom", custom.command(false))
+        val expiry = event.start - 10 * MIN
+        assertEquals(expiry, snooze.expiresAt(event, config.defaults))
+        assertEquals(listOf(custom, AlertChoice(5)), config.availableActions(event, expiry))
+    }
+
     @Test fun notificationRefreshesAtExpiryWithoutRepeating() {
         val config = Config(alertActions = listOf(AlertChoice(-28), AlertChoice(AlertKind.DISMISS)))
         val first = State(Backup(config)).schedule(listOf(event), now, false)
