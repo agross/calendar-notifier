@@ -28,13 +28,7 @@ class Notifier : Application() {
         super.onCreate()
         worker.execute {
             runCatching {
-                val state = prefs.getString("state",null)?.let { codec.decodeFromString<State>(it) } ?: State()
-                live.value = Snapshot(state.copy(
-                    backup = state.backup.validate(),
-                    completed = state.completed.filterValues { it.cal != "local" },
-                    alerts = state.alerts.filterNot { it.event.cal == "local" },
-                    dismissed = state.dismissed.filterKeys { !it.startsWith("local:") }
-                ))
+                live.value = Snapshot(loadReminderState(prefs.getString("state", null)))
             }.onFailure { Log.e("Calendar","Loading saved state",it)
                 live.value = Snapshot(error="Cannot load saved settings") }
         }
@@ -78,8 +72,9 @@ class Notifier : Application() {
                 }
                 val result = pass.state.copy(log=(listOf("${now.fmt("dd MMM HH:mm")}  $message") + state.log).take(30))
                 wake(pass.wake)
-                check(prefs.edit().putString("state",codec.encodeToString(result)).commit())
-                live.value = Snapshot(result,feed,now)
+                commitReminderState(result, { prefs.edit().putString("state", it).commit() }) {
+                    live.value = Snapshot(it, feed, now)
+                }
                 output.sync(before,result,pass.fired,feed.events,now)
             } catch(e: Exception) {
                 Log.e("Calendar","Refreshing reminders",e)
@@ -90,27 +85,43 @@ class Notifier : Application() {
     }
 
     fun action(op: String, key: String, at: Long = 0, minutes: Int = 0, done: (() -> Unit)? = null) {
-        refresh(op,done=done) { s ->
-            val a = s.alerts.find { it.key == key } ?: return@refresh s
-            if (op.startsWith("snooze:")) {
-                val minutes = op.substringAfter(':').toIntOrNull() ?: return@refresh s
-                val target = SnoozePreset(minutes).target(a.event, System.currentTimeMillis(), s.config.profile(a.event.cal))
-                    ?: return@refresh s
-                return@refresh s.copy(alerts = s.alerts.map { if (it == a) a.snooze(target) else it })
-            }
-            when(op) {
-                "Dismiss" -> s.dismiss(a)
-                "Complete" -> s.complete(a.event)
-                "Snooze" -> {
-                    val recent = if(minutes == 0) s.config.recent else (listOf(minutes)+s.config.recent).distinct().take(6)
-                    s.copy(alerts=s.alerts.map { if(it == a) a.snooze(at) else it },
-                        backup=s.backup.copy(config=s.config.copy(recent=recent)))
-                }
-                "Silence","Unsilence" -> s.copy(alerts=s.alerts.map {
-                    if(it == a) it.copy(silent=op=="Silence") else it })
-                else -> s
-            }
+        refresh(op, done = done) { it.applyCommand(op, key, at, minutes) }
+    }
+}
+
+internal fun loadReminderState(encoded: String?): State {
+    val state = encoded?.let { codec.decodeFromString<State>(it) } ?: State()
+    return state.copy(
+        backup = state.backup.validate(),
+        completed = state.completed.filterValues { it.cal != "local" },
+        alerts = state.alerts.filterNot { it.event.cal == "local" },
+        dismissed = state.dismissed.filterKeys { !it.startsWith("local:") }
+    )
+}
+
+internal fun commitReminderState(state: State, write: (String) -> Boolean, publish: (State) -> Unit) {
+    check(write(codec.encodeToString(state)))
+    publish(state)
+}
+
+internal fun State.applyCommand(op: String, key: String, at: Long = 0, minutes: Int = 0): State {
+    val alert = alerts.find { it.key == key } ?: return this
+    fun replace(updated: Alert) = copy(alerts = alerts.map { if (it == alert) updated else it })
+    if (op.startsWith("snooze:")) {
+        val delay = op.substringAfter(':').toIntOrNull() ?: return this
+        val target = SnoozePreset(delay).target(alert.event, System.currentTimeMillis(), config.profile(alert.event.cal))
+            ?: return this
+        return replace(alert.snooze(target))
+    }
+    return when (op) {
+        "Dismiss" -> dismiss(alert)
+        "Complete" -> complete(alert.event)
+        "Snooze" -> {
+            val recent = if (minutes == 0) config.recent else (listOf(minutes) + config.recent).distinct().take(6)
+            replace(alert.snooze(at)).copy(backup = backup.copy(config = config.copy(recent = recent)))
         }
+        "Silence", "Unsilence" -> replace(alert.copy(silent = op == "Silence"))
+        else -> this
     }
 }
 

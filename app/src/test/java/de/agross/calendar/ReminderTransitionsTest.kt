@@ -52,12 +52,7 @@ class ReminderTransitionsTest {
             }
             "complete" -> state.complete(occurrence)
             "undo" -> state.undoCompletion(occurrence.key, now)
-            "dismiss" -> state.dismiss(selected())
-            "silence", "snooze" -> {
-                val alert = selected()
-                val updated = if (op == "silence") alert.copy(silent = true) else alert.snooze(arg * MIN)
-                state.copy(alerts = state.alerts.map { if (it == alert) updated else it })
-            }
+            "dismiss", "silence", "snooze" -> state.applyCommand(op.replaceFirstChar { it.uppercase() }, selected().key, arg * MIN)
             "tick", "calendar" -> state
             else -> error("Unknown action $op")
         }
@@ -99,8 +94,8 @@ class ReminderTransitionsTest {
                 steps++
                 // Branch from the first concrete prefix to each node. Never rebuild it from TLC.
                 if (reached.add(expected)) {
-                    val json = Json.encodeToString(State.serializer(), actual.state)
-                    val restored = Json.decodeFromString(State.serializer(), json)
+                    val json = codec.encodeToString(State.serializer(), actual.state)
+                    val restored = loadReminderState(json)
                     assertEquals(actual.state, restored)
                     queue.addLast(actual.copy(state = restored))
                 }

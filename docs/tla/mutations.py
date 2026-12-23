@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 # Source, exact edit, replacement, expected detecting test class.
 MUTANTS = [
+    ('Notifier.kt', 'alerts.find { it.key == key } ?: return this',
+     'alerts.find { it.key == key } ?: alerts.firstOrNull() ?: return this', 'ConcurrentActionsTest'),
     ('Model.kt', 'if(a.key !in ignored)', 'if(true)', 'ReminderTransitionsTest'),
     ('Model.kt', 'alerts = alerts + restored)',
      'alerts = alerts + restored.map { Alert(it.event, it.original) })', 'ReminderTransitionsTest'),

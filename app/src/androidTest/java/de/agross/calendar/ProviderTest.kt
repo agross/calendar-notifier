@@ -142,6 +142,10 @@ class ProviderTest {
             verifyReminderColors(key)
             notification.actions[1].actionIntent.send()
             awaitPosted(false)
+            val prefs = app.getSharedPreferences("calendar", android.content.Context.MODE_PRIVATE)
+            val restored = loadReminderState(requireNotNull(prefs.getString("state", null)))
+            assertEquals(now, restored.dismissed[key])
+            assertFalse(restored.alerts.any { it.key == key })
         } finally {
             nm.cancel(key, 1)
         }

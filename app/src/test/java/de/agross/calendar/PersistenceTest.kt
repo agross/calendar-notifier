@@ -27,14 +27,22 @@ class PersistenceTest {
                 "prepare" -> {
                     val state = requireNotNull(live)
                     val a = state.alerts.single()
-                    val edit = if (arg == 3) state.dismiss(a) else state.copy(alerts = listOf(a.snooze(5 * MIN)))
+                    val edit = state.applyCommand(if (arg == 3) "Dismiss" else "Snooze", a.key, 5 * MIN)
                     draft = edit.schedule(listOf(event), 2 * MIN, false).state
                 }
                 "commit" -> {
-                    disk = Json.encodeToString(State.serializer(), requireNotNull(draft))
-                    committed = 1
+                    commitReminderState(requireNotNull(draft), { disk = it; true }) {
+                        assertEquals(it, loadReminderState(disk))
+                        committed = 1
+                    }
                 }
-                "failedWrite" -> draft = null
+                "failedWrite" -> {
+                    val failure = runCatching {
+                        commitReminderState(requireNotNull(draft), { false }) { throw AssertionError("Published failed write") }
+                    }.exceptionOrNull()
+                    assertEquals(IllegalStateException::class.java, failure?.javaClass)
+                    draft = null
+                }
                 "publish" -> {
                     live = draft
                     draft = null
@@ -45,7 +53,7 @@ class PersistenceTest {
                     draft = null
                     committed = 0
                 }
-                "reload" -> live = Json.decodeFromString(State.serializer(), disk)
+                "reload" -> live = loadReminderState(disk)
                 "refresh" -> {
                     val pass = requireNotNull(live).schedule(listOf(event), 2 * MIN, false)
                     assertEquals(emptyList<Alert>(), pass.fired)

@@ -20,11 +20,11 @@ class ConcurrentActionsTest {
     // Like Notifier.action, resolve the submitted key against current state on the worker.
     private fun execute(command: Int, state: State): State {
         val key = if (command == 4) alerts.last().key else alerts.first().key
-        val alert = state.alerts.find { it.key == key }
-        val edit = when {
-            command == 1 || alert == null -> state
-            command == 2 -> state.copy(alerts = state.alerts.map { if (it == alert) it.snooze(5 * MIN) else it })
-            else -> state.dismiss(alert)
+        val edit = when (command) {
+            1 -> state
+            2 -> state.applyCommand("Snooze", key, 5 * MIN)
+            3, 4 -> state.applyCommand("Dismiss", key)
+            else -> error("Unknown command $command")
         }
         val pass = edit.schedule(listOf(event), 3 * MIN, false)
         assertEquals(emptyList<Alert>(), pass.fired)
