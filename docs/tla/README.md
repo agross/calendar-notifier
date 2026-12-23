@@ -22,6 +22,12 @@ Run `./gradlew testDebugUnitTest --tests '*ReminderTransitionsTest'` from the re
 
 Each row starts from a fresh logical state. The test calls Kotlin scheduling, completion, undo, dismissal and snooze code. The adapter supplies the clock, calendar, silence flag and alert list updates. It compares stored alerts, saved snapshots, completion, dismissal, scan time and fired keys. List order, repeat count, wake time and event metadata lie outside this abstraction. Each source state also passes through JSON serialization. This checks the data needed for restart. Android process management, UI dispatch and fairness remain outside the JVM test.
 
+## Recurring occurrences
+
+[Occurrences](Occurrences.tla) checks two occurrences of one series with reminders at minutes 2 and 4, and 3 and 5. Both combination settings are initial states. The JVM suite replays 27,258 transitions from 6,176 states. Repeats fall beyond minute 6. Snoozes wait until minute 5 and do not compete while waiting. Completion saves only the selected occurrence’s alerts.
+
+The settings describe combination across occurrences. To see the consequence, run TLC on `Occurrences` with [OccurrenceIsolation.cfg](OccurrenceIsolation.cfg). This diagnostic intentionally fails. A first scan at minute 3 fires reminder 3 and records reminder 2 as dismissed, even though they belong to different occurrences. With combination off both fire. The passing suite checks the current policy and keeps this alternative requirement separate.
+
 ## Read a trace
 
 One occurrence has reminders at minutes 2 and 3. Time advances independently of scans, so a scan can be late. The calendar can remove or restore either reminder between steps. `checked` records the last scan minute.

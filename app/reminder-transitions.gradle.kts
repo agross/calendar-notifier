@@ -28,23 +28,26 @@ val fetchTlc = tasks.register("fetchReminderTlc") {
 }
 
 val modelDir = rootProject.file("docs/tla")
-val transitions = layout.buildDirectory.file("generated/tla/transitions.txt")
-val exportTransitions = tasks.register<JavaExec>("exportReminderTransitions") {
-    dependsOn(fetchTlc)
-    classpath = files(tlc)
-    mainClass.set("tlc2.TLC")
-    workingDir(modelDir)
-    inputs.files(listOf("ReminderLifecycle.tla", "ReminderTransitions.tla", "ReminderTransitions.cfg").map(modelDir::resolve))
-        .withPropertyName("model")
-    outputs.file(transitions)
-    args("-metadir", temporaryDir.absolutePath, "-noGenerateSpecTE", "ReminderTransitions")
-    val trace = transitions.get().asFile
-    doFirst { standardOutput = trace.outputStream().buffered() }
-    doLast { standardOutput.close() }
-}
-
-tasks.withType<Test>().configureEach {
-    dependsOn(exportTransitions)
-    inputs.file(transitions)
-    systemProperty("reminder.transitions", transitions.get().asFile.absolutePath)
+// Independent bounded models keep the cross-product of unrelated choices out of TLC.
+listOf("ReminderTransitions", "Occurrences").forEach { model ->
+    val base = model == "ReminderTransitions"
+    val name = if (base) "transitions" else model
+    val trace = layout.buildDirectory.file("generated/tla/$name.txt").get().asFile
+    val export = tasks.register<JavaExec>("export${model.removeSuffix("Transitions")}Transitions") {
+        if (base) inputs.file(modelDir.resolve("ReminderLifecycle.tla"))
+        dependsOn(fetchTlc)
+        classpath = files(tlc)
+        mainClass.set("tlc2.TLC")
+        workingDir(modelDir)
+        inputs.files(modelDir.resolve("$model.tla"), modelDir.resolve("$model.cfg"))
+        outputs.file(trace)
+        args("-metadir", temporaryDir.absolutePath, "-noGenerateSpecTE", model)
+        doFirst { standardOutput = trace.outputStream().buffered() }
+        doLast { standardOutput.close() }
+    }
+    tasks.withType<Test>().configureEach {
+        dependsOn(export)
+        inputs.file(trace)
+        systemProperty("reminder.$name", trace.absolutePath)
+    }
 }
