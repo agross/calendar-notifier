@@ -79,7 +79,8 @@ class ReminderTransitionsTest {
             val f = line.removeSurrounding("\"").split('|')
             val source = rows.getOrPut(f[4]) { decode(f[4]) }
             val target = rows.getOrPut(f[5]) { decode(f[5]) }
-            val action = Action(f[1], f[2].toInt(), f[3].toInt())
+            // Tick exports the unchanged calendar mask, which is not an input to Kotlin.
+            val action = Action(f[1], f[2].toInt(), if (f[1] == "tick") 0 else f[3].toInt())
             check(edges.getOrPut(source) { mutableMapOf() }.put(action, target) == null)
         }
         return edges
@@ -106,6 +107,42 @@ class ReminderTransitionsTest {
             }
         }
         assertEquals(7680, reached.size)
+        assertEquals(71378, steps)
+    }
+
+    // Enumerate inputs from Kotlin alone. TLC supplies only the membership oracle.
+    private fun Snapshot.inputs() = buildList {
+        if (now < 6 * MIN) add(Action("tick"))
+        for (mask in 0..3) add(Action("calendar", arg = mask))
+        for (call in 0..1) add(Action("scan", arg = call))
+        add(Action(if (occurrence.key in state.completed) "undo" else "complete"))
+        for (alert in state.alerts) {
+            val key = (alert.original / MIN).toInt()
+            add(Action("dismiss", key))
+            add(Action("silence", key))
+            for (target in (now / MIN).toInt() + 1..5) add(Action("snooze", key, target))
+        }
+    }
+
+    @Test fun kotlinGeneratedPathsStayInsideTheModel() {
+        val allowed = graph()
+        val queue = ArrayDeque(listOf(initial))
+        val reached = mutableSetOf(initial)
+        var steps = 0
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            val source = current.project()
+            for (action in current.inputs()) {
+                val result = replay(current, action.op, action.key, action.arg)
+                val target = result.project()
+                val expected = allowed[source]?.get(action)
+                    ?: error("Unmodeled input $action from $source")
+                assertEquals(action.toString(), expected, target)
+                if (reached.add(target)) queue.addLast(result)
+                steps++
+            }
+        }
+        assertEquals(allowed.keys, reached)
         assertEquals(71378, steps)
     }
 
