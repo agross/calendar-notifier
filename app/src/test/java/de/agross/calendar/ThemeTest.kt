@@ -12,28 +12,7 @@ class ThemeTest {
         assertTrue("$text on $surface", maxOf(a, b) / minOf(a, b) >= 4.5f)
     }
 
-    @Test fun textAndControlsStayReadable() {
-        for (palette in listOf(lightPalette, darkPalette)) with(palette) {
-            readable(onBackground, background)
-            readable(onPrimary, primary)
-            readable(primary, primaryContainer)
-            readable(onSecondaryContainer, secondaryContainer)
-            readable(primary, surfaceContainerHigh)
-            readable(primary, surfaceContainerHighest)
-            for (panel in listOf(surface, surfaceContainer)) {
-                readable(onSurface, panel)
-                readable(onSurfaceVariant, panel)
-                readable(primary, panel)
-            }
-        }
-    }
-
-    @Test fun nightModeKeepsAllLargeSurfacesDark() {
-        with(darkPalette) {
-            for (panel in listOf(background, surface, primaryContainer, surfaceContainer,
-                    surfaceContainerHigh, surfaceContainerHighest, secondaryContainer)) {
-                assertTrue("Bright night surface $panel", panel.luminance() < 0.1f)
-            }
-        }
+    @Test fun actionLabelsStayReadableInEveryTheme() {
+        for (palette in ActionPalette.entries) readable(palette.ink, palette.fill)
     }
 }

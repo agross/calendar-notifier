@@ -30,6 +30,33 @@ class ActionButtonsTest {
         assertEquals(label, expected, pixels[pixels.width / 2, pixels.height / 5])
     }
 
+    @Test fun actionsKeepTheirColorsInBothThemesAndPreview() {
+        val dark = androidx.compose.runtime.mutableStateOf(false)
+        val preview = androidx.compose.runtime.mutableStateOf(false)
+        ui.setContent {
+            val scheme = if (dark.value) androidx.compose.material3.darkColorScheme(primary = Color.Yellow)
+                else androidx.compose.material3.lightColorScheme(primary = Color.Magenta)
+            androidx.compose.material3.MaterialTheme(colorScheme = scheme) {
+                if (preview.value) ActionPreview(defaultAlertActions) {}
+                else ActionButtons(defaultAlertActions, false) {}
+            }
+        }
+        for (night in listOf(false, true)) for (draft in listOf(false, true)) {
+            ui.runOnIdle {
+                dark.value = night
+                preview.value = draft
+            }
+            checkFill("Snooze", Color(0xFFD8F3DE))
+            checkFill("In 5 min", Color(0xFFD8F3DE))
+            checkFill("Dismiss", Color(0xFFFFE0DF))
+            checkFill("Silence", Color(0xFFDDEBFF))
+            checkFill("Custom", Color.White)
+            checkFill(DISMISS_OCCURRENCE_LABEL, Color(0xFF801D2A))
+            val custom = ui.onNodeWithText("Custom").captureToImage().toPixelMap()
+            assertTrue((0 until custom.height / 5).any { custom[custom.width / 2, it] == Color(0xFF9AABA5) })
+        }
+    }
+
     @Test fun categoriesAndShortLabelsPreserveTheSelectedAction() {
         var selected: AlertChoice? = null
         ui.setContent {

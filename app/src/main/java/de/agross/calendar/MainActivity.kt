@@ -202,8 +202,8 @@ internal fun RingLayout(modifier: Modifier, content: @Composable ColumnScope.() 
                 if (maxHeight >= 48.dp) {
                     val diameter = minOf(80.dp, maxHeight - 8.dp)
                     Icon(Icons.Default.NotificationsActive, null,
-                        Modifier.padding(bottom = 8.dp).size(diameter).background(peach, CircleShape).padding(diameter / 5),
-                        tint = ink)
+                        Modifier.padding(bottom = 8.dp).size(diameter).background(MaterialTheme.colorScheme.primary, CircleShape).padding(diameter / 5),
+                        tint = MaterialTheme.colorScheme.onPrimary)
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally,
@@ -243,7 +243,9 @@ class RingActivity : ComponentActivity() {
                 }
                 var picking by remember(key) { mutableStateOf(false) }
                 BackHandler(picking) { picking = false }
-                Surface(Modifier.fillMaxSize(),color=if(picking) paper else ink,contentColor=if(picking) MaterialTheme.colorScheme.onBackground else Color.White) {
+                val colors = MaterialTheme.colorScheme
+                Surface(Modifier.fillMaxSize(), color = if (picking) colors.surface else colors.primaryContainer,
+                    contentColor = if (picking) colors.onSurface else colors.onPrimaryContainer) {
                     if (picking) {
                         Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -251,7 +253,7 @@ class RingActivity : ComponentActivity() {
                         }
                     } else {
                         RingLayout(Modifier.systemBarsPadding()) {
-                            Text(a.event.calendar,color=mint)
+                            Text(a.event.calendar)
                             Text(a.event.title,fontSize=34.sp,fontWeight=FontWeight.Bold,lineHeight=40.sp)
                             Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
                             Surface(shape=MaterialTheme.shapes.large, color=MaterialTheme.colorScheme.surfaceContainer) {

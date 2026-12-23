@@ -1,5 +1,10 @@
 package de.agross.calendar
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.toPixelMap
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +46,27 @@ class ActionRowsTest {
         }
     }
     private fun save() = row("Save changes").performScrollTo().performClick()
+
+    @Test fun editorHandlesRetainActionColors() {
+        val dark = androidx.compose.runtime.mutableStateOf(false)
+        val choices = initial + AlertChoice(AlertKind.COMPLETE)
+        ui.setContent {
+            MaterialTheme(colorScheme = if (dark.value) darkColorScheme() else lightColorScheme()) {
+                Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
+                    AlertActionEditor(choices) {}
+                }
+            }
+        }
+        for (night in listOf(false, true)) {
+            ui.runOnIdle { dark.value = night }
+            for (choice in choices) {
+                val pixels = handle(choice.kind.title).performScrollTo().captureToImage().toPixelMap()
+                val colors = choice.kind.palette
+                assertEquals(choice.kind.title, colors.fill, pixels[pixels.width / 2, pixels.height / 5])
+                assertTrue((0 until pixels.height).any { pixels[pixels.width / 2, it] == colors.ink })
+            }
+        }
+    }
 
     @Test fun draftWidthAppearsInPreviewAndSurvivesSaving() {
         open()

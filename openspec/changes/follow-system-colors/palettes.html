@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reminder color studies</title>
+<style>
+:root{color-scheme:light dark;font:14px system-ui;color:var(--foreground,CanvasText)}body{max-width:760px;margin:auto}*{box-sizing:border-box}nav,.label,.event,footer,button{display:flex;align-items:center}nav{gap:6px;flex-wrap:wrap;margin:6px 0 16px}button{font:inherit;font-weight:550;gap:7px;border-radius:32px;padding:8px 12px;color:inherit;background:transparent;border:1px solid var(--border,#8888);cursor:pointer}button[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor;border-color:currentColor}i{display:inline-block;width:15px;height:15px;border-radius:50%;background:var(--dot);border:1px solid #8885}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}article{background:var(--surface);color:var(--ink);border:1px solid #8884;border-radius:26px;padding:18px 15px 20px;font-family:Roboto,Arial,sans-serif}.label{justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.3px;margin:0 4px 9px}h2{font-size:25px;letter-spacing:-.7px;margin:13px 0 18px}.event{justify-content:space-between;background:var(--cardColor);color:var(--onCard);padding:19px 16px;border-radius:22px}.event i{width:10px;height:10px;background:#ee9250;margin-right:6px}small{font-size:11px;letter-spacing:1.3px;font-weight:650}h3{font-size:21px;letter-spacing:-.5px;margin:14px 0 5px}svg{width:48px;height:48px;border-radius:50%;padding:11px;background:var(--accentColor);color:var(--onAccent)}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:16px}.actions b{display:grid;place-items:center;min-height:44px;background:#d8f3de;color:#164525;border-radius:24px;font-size:13px;text-align:center}.actions b:nth-child(2){background:#ffe0df;color:#782020}.actions b:nth-child(3){background:#ddebff;color:#174881}.actions .wide{grid-column:1/-1}.actions .custom{background:white;border:1px solid #777;color:#222}.actions .all{background:#941f25;color:white}footer{margin-top:19px;justify-content:center;gap:6px;color:var(--accentColor);font-weight:bold;font-size:14px}.key{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 2px;gap:3px;font-size:12px}.key i{width:100%;height:9px;border-radius:3px;margin-bottom:4px}code{display:block;font:11px monospace;margin-top:3px}p{font-size:12px;line-height:1.5;margin:6px 0;color:var(--muted-foreground,inherit)}
+</style>
+<nav aria-label="Example Android palettes"></nav><main aria-live="polite"></main><p>Illustrative system colors. Select a palette to compare both modes. The orange calendar marker and alert choices stay fixed.</p>
+<script>
+const schemes={
+ Iris:['FDF8FF 1C1B21 E8DEFF 24154D 65558F FFFFFF','141218 E6E0E9 4D3D75 E8DEFF CFBCFF 36265D'],
+ Lagoon:['F5FAFD 171D1F C0E8FF 001F2B 006686 FFFFFF','0F1417 DFE3E6 004D66 C0E8FF 82D1F5 003547'],
+ Terracotta:['FFF8F6 231916 FFDBCF 381003 904B32 FFFFFF','1B110E F9DED6 72351E FFDBCF FFB59A 55210C']
+};
+function show(name){
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));
+ document.querySelector('main').innerHTML=schemes[name].map((row,index)=>{
+ const colors=row.split(' ').map(v=>'#'+v);
+ const style=['surface','ink','cardColor','onCard','accentColor','onAccent'].map((role,i)=>`--${role}:${colors[i]}`).join(';');
+ return `<section><div class="label">${name}<span>${index?'Dark':'Light'}</span></div><article style="${style}">
+ <div class="label"><span>09:50</span><span>10 min to start</span></div><h2>Reminder</h2>
+ <div class="event"><div><small><i></i>WORK</small><h3>Design review</h3>10:00 – 10:45</div><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3zM10 21q2 2 4 0M12 2V1"/></svg></div>
+ <div class="actions"><b>Snooze</b><b>Dismiss</b><b>Silence</b><b>In 5 min</b><b>In 15 min</b><b>In 30 min</b><b class="wide custom">Custom</b><b class="wide all">Dismiss all reminders for this occurrence</b></div><footer>Event details &nbsp; ›</footer></article>
+ <div class="key">${['Surface','Event card','Primary'].map((role,i)=>`<div><i style="--dot:${colors[i*2]}"></i>${role}<code>${colors[i*2]}</code></div>`).join('')}</div></section>`;
+ }).join('');
+}
+for(const [name,rows] of Object.entries(schemes)){
+ const button=document.createElement('button');button.innerHTML=`<i style="--dot:#${rows[0].split(' ')[4]}"></i>${name}`;button.onclick=()=>show(name);document.querySelector('nav').append(button);
+}
+show('Iris');
+</script></html>

@@ -58,7 +58,7 @@ import java.util.*
             val chosen=d==(day?:today)
             Column(Modifier.clipDay(chosen).clickable {day=if(d==day)null else d}.padding(vertical=10.dp).width(40.dp),
                 horizontalAlignment=Alignment.CenterHorizontally) {
-                val color=if(chosen) Color.White else MaterialTheme.colorScheme.onSurface
+                val color=if(chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                 Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW,LocalConfiguration.current.locales[0]),color=color,fontSize=12.sp)
                 Text(d.dayOfMonth.toString(),color=color,fontWeight=FontWeight.Bold)
                 Row(Modifier.height(6.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
@@ -104,7 +104,7 @@ import java.util.*
     }
     if(count<rows.size) TextButton({count+=60}) {Text("Show more")}
 }
-private fun Modifier.clipDay(chosen:Boolean) = background(if(chosen)ink else Color.Transparent,RoundedCornerShape(18.dp))
+@Composable private fun Modifier.clipDay(chosen:Boolean) = background(if(chosen) MaterialTheme.colorScheme.primary else Color.Transparent,RoundedCornerShape(18.dp))
 
 @Composable fun AgendaOptions(config:Config,save:(Config)->Unit) {
     var c by remember { mutableStateOf(config) }

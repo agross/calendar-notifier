@@ -1,5 +1,15 @@
 package de.agross.calendar
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+
 import android.Manifest.permission.*
 import android.app.NotificationManager
 import android.content.ContentUris
@@ -75,6 +85,32 @@ class ProviderTest {
             }
     }
 
+    private fun verifyReminderColors(key: String) {
+        val dark = (app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val scheme = if (dark) dynamicDarkColorScheme(app) else dynamicLightColorScheme(app)
+        fun checkColor(node: SemanticsNodeInteraction, expected: Color) {
+            val pixels = node.captureToImage().toPixelMap()
+            assertEquals(expected, pixels[pixels.width / 2, pixels.height / 5])
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            ui.onNodeWithText("Alerts").performClick()
+            ui.onNodeWithText("Notification test").assertIsDisplayed()
+            checkColor(ui.onNodeWithText("Active · 1"), scheme.primary)
+            checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.fill)
+        }
+        val intent = Intent(app, RingActivity::class.java).setData(Uri.fromParts("alert", key, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<RingActivity>(intent).use {
+            ui.onNodeWithText("Notification test").assertIsDisplayed()
+            val screen = ui.onRoot().captureToImage().toPixelMap()
+            assertEquals(scheme.primaryContainer, screen[2, screen.height / 2])
+            checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.fill)
+        }
+    }
+
+    @get:org.junit.Rule val ui = createEmptyComposeRule()
+
     @Test fun reminderPostsAndDismissalClearsNotification() = withCalendar { id ->
         val nm = app.getSystemService(NotificationManager::class.java)
         val cr = app.contentResolver
@@ -103,6 +139,7 @@ class ProviderTest {
             assertNotNull(notification.contentIntent)
             if (!nm.canUseFullScreenIntent()) assertNull(notification.fullScreenIntent)
             assertEquals(listOf("Snooze","Dismiss","Silence"),notification.actions.map { it.title.toString() })
+            verifyReminderColors(key)
             notification.actions[1].actionIntent.send()
             awaitPosted(false)
         } finally {

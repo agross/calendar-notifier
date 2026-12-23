@@ -30,7 +30,8 @@ The calendar list and agenda SHALL use the color Android supplies for each calen
 #### Scenario: Missing calendar color
 
 - **WHEN** Android supplies no color for a calendar
-- **THEN** the app uses the theme’s teal accent for that calendar’s markers
+- **THEN** the app uses the current theme’s primary accent for that calendar’s markers
+- **AND** the markers follow changes to that accent while calendars with assigned colors retain them
 
 #### Scenario: Calendar color changes
 
