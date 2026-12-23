@@ -38,10 +38,14 @@ import java.util.*
         Box {
             IconButton({menu=true}){Icon(Icons.Default.FilterList,"Choose calendar")}
             DropdownMenu(menu,{menu=false}) {
-                (mapOf("" to "All calendars")+feed.calendars).forEach { (id,name)->
-                    DropdownMenuItem(text={Text(name+if(!c.profile(id).enabled)" · Muted" else "")},
-                        leadingIcon=if(id.isEmpty()) null else { { CalendarMark(feed.calendarColor(id)) } },
-                        onClick={select(id);menu=false})
+                DropdownMenuItem(text={Text("All calendars")}, onClick={select("");menu=false})
+                feed.calendarSections.forEach { (source, calendars) ->
+                    Caption(source)
+                    calendars.forEach { (id,name)->
+                        DropdownMenuItem(text={Text(name+if(!c.profile(id).enabled)" · Muted" else "")},
+                            leadingIcon={ CalendarMark(feed.calendarColor(id)) },
+                            onClick={select(id);menu=false})
+                    }
                 }
             }
         }

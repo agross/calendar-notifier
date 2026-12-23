@@ -6,6 +6,16 @@ Define how time windows and calendar filters determine which events appear in th
 
 ## Requirements
 
+### Requirement: Calendar source sections
+
+The calendar list and agenda filter SHALL group calendars by source and sort both section headings and calendar names within each section alphabetically. The agenda filter SHALL keep All calendars first.
+
+#### Scenario: Local calendars and multiple Google accounts
+
+- **WHEN** Android provides local calendars and calendars from two Google accounts
+- **THEN** local calendars appear under Device and each Google account has its own Google Calendar heading with its account address
+- **AND** calendars with identical names remain independently selectable by ID
+
 ### Requirement: Calendar colors
 
 The calendar list and agenda SHALL use the color Android supplies for each calendar ID. Calendar names and reminder status SHALL remain readable independently of color.

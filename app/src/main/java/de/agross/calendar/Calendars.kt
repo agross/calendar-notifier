@@ -10,12 +10,34 @@ import java.time.*
 fun Context.allowed(name: String) = checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
 val mandatory = listOf(READ_CALENDAR, POST_NOTIFICATIONS)
 
-data class Feed(val events: List<Event>, val calendars: Map<String,String>, val colors: Map<String,Int> = emptyMap())
+data class Feed(
+    val events: List<Event>,
+    val calendars: Map<String,String>,
+    val colors: Map<String,Int> = emptyMap(),
+    val sources: Map<String,String> = emptyMap()
+) {
+    val calendarSections by lazy {
+        val order = java.text.Collator.getInstance().apply { strength = java.text.Collator.SECONDARY }
+        calendars.entries.sortedWith(compareBy(order) { entry: Map.Entry<String, String> -> entry.value }.thenBy { it.key })
+            .groupBy { sources[it.key] ?: "Device" }
+            .entries.sortedWith(compareBy(order) { it.key })
+    }
+}
+
+internal fun calendarSource(type: String?, account: String?): String {
+    val name = account.orEmpty().trim()
+    return when (type) {
+        android.provider.CalendarContract.ACCOUNT_TYPE_LOCAL -> "Device"
+        "com.google" -> "Google Calendar $name".trimEnd()
+        else -> name.ifBlank { type.orEmpty().ifBlank { "Device" } }
+    }
+}
 
 fun Context.loadEvents(state: State, now: Long): Feed {
     val events = linkedMapOf<String,Event>()
     val calendars = mutableMapOf<String, String>()
     val colors = mutableMapOf<String, Int>()
+    val sources = mutableMapOf<String, String>()
     val from = minOf(now - 2*DAY, state.checked.takeIf { it > 0 } ?: now).coerceAtLeast(now - 30*DAY)
     val until = now + 33*DAY
     val ranges = mutableListOf(from until until)
@@ -24,11 +46,13 @@ fun Context.loadEvents(state: State, now: Long): Feed {
         .forEach { ranges.add(it-DAY until it+DAY) }
     if(allowed(READ_CALENDAR)) {
         val cr = contentResolver
-        cr.query(Calendars.CONTENT_URI,arrayOf(Calendars._ID,Calendars.CALENDAR_DISPLAY_NAME,Calendars.CALENDAR_COLOR),
+        cr.query(Calendars.CONTENT_URI,arrayOf(Calendars._ID,Calendars.CALENDAR_DISPLAY_NAME,Calendars.CALENDAR_COLOR,
+            Calendars.ACCOUNT_TYPE,Calendars.ACCOUNT_NAME),
             null,null,null)?.use { c ->
             while(c.moveToNext()) {
                 val id = c.getString(0)
                 calendars[id] = c.getString(1) ?: "Calendar"
+                sources[id] = calendarSource(c.getString(3), c.getString(4))
                 if (!c.isNull(2)) colors[id] = c.getInt(2) or 0xff000000.toInt()
             }
         } ?: error("Calendar list unavailable")
@@ -66,5 +90,5 @@ fun Context.loadEvents(state: State, now: Long): Feed {
         }
         for(e in device) events[e.key] = e.copy(offsets=reminders[e.id].orEmpty().distinct())
     }
-    return Feed(events.values.sortedBy { it.start },calendars,colors)
+    return Feed(events.values.sortedBy { it.start },calendars,colors,sources)
 }

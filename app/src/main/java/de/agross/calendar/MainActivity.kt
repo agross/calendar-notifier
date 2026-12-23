@@ -119,13 +119,16 @@ class MainActivity : ComponentActivity() {
                                 }
                                 "Calendars" -> {
                                     Hero("Default profile","Every ${config.defaults.interval} min","Edit default settings",Icons.Default.Tune) {cal="";page="Settings"}
-                                    Group {
-                                        snapshot.feed.calendars.forEach { (id,name) ->
-                                            val p=config.profile(id)
-                                            Line(name,if(!p.enabled)"Muted" else if(id in config.profiles)"Custom" else "Default",
-                                                "Every ${p.interval} min",calendarColor=snapshot.feed.calendarColor(id)) {
-                                                cal=id
-                                                page="Profile"
+                                    snapshot.feed.calendarSections.forEach { (source, calendars) ->
+                                        Caption(source)
+                                        Group {
+                                            calendars.forEach { (id,name) ->
+                                                val p=config.profile(id)
+                                                Line(name,if(!p.enabled)"Muted" else if(id in config.profiles)"Custom" else "Default",
+                                                    "Every ${p.interval} min",calendarColor=snapshot.feed.calendarColor(id)) {
+                                                    cal=id
+                                                    page="Profile"
+                                                }
                                             }
                                         }
                                     }
