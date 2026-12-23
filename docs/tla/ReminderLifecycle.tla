@@ -44,14 +44,21 @@ Undo ==
     /\ completed /\ completed' = FALSE /\ active' = saved /\ saved' = Empty
     /\ UNCHANGED <<now, checked, calendar, dismissed>>
 
+\* Overridden only by the transition exporter. Keep labels out of the state.
+RecordStep(op, key, arg, before, after) == TRUE
+Emit(op, key, arg) == RecordStep(op, key, arg, vars, vars')
+
 EditAlert(k) ==
     /\ UNCHANGED <<now, checked, calendar, completed, saved>>
     /\ \/ /\ active' = [j \in DOMAIN active \ {k} |-> active[j]]
           /\ dismissed' = dismissed \cup {k}
+          /\ Emit("dismiss", k, 0)
        \/ /\ dismissed' = dismissed
-          /\ \/ active' = [active EXCEPT ![k].silent = TRUE]
+          /\ \/ /\ active' = [active EXCEPT ![k].silent = TRUE]
+                /\ Emit("silence", k, 0)
              \/ \E t \in (now + 1)..EndMinute :
-                   active' = [active EXCEPT ![k].due = t, ![k].delayed = TRUE]
+                   /\ active' = [active EXCEPT ![k].due = t, ![k].delayed = TRUE]
+                   /\ Emit("snooze", k, t)
 
 Environment ==
     /\ UNCHANGED <<checked, completed, active, saved, dismissed>>
@@ -59,9 +66,11 @@ Environment ==
        \/ /\ calendar' \in SUBSET Keys /\ UNCHANGED now
 
 Next ==
-    \/ \E call \in BOOLEAN : Scan(call)
+    \/ \E call \in BOOLEAN : Scan(call) /\ Emit("scan", 0, IF call THEN 1 ELSE 0)
     \/ /\ fired' = {}
-       /\ \/ Complete \/ Undo \/ Environment
+       /\ \/ Complete /\ Emit("complete", 0, 0)
+          \/ Undo /\ Emit("undo", 0, 0)
+          \/ Environment /\ Emit(IF now' = now THEN "calendar" ELSE "tick", 0, calendar')
           \/ \E k \in DOMAIN active : EditAlert(k)
 
 Spec == Init /\ [][Next]_vars

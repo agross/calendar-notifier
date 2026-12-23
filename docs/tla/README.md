@@ -12,6 +12,16 @@ java --class-path /path/to/tla2tools.jar tlc2.TLC ReminderLifecycle
 
 TLC reads [ReminderLifecycle.cfg](ReminderLifecycle.cfg) and explores all enabled choices. Expect 7,680 distinct states and no errors.
 
+## Check Kotlin conformance
+
+Run `./gradlew testDebugUnitTest --tests '*ReminderTransitionsTest'` from the repository root. The full unit suite includes this test. Gradle downloads the SHA-256-pinned TLA+ 1.8.0 jar once into its user cache. For an offline first run, set `TLA2TOOLS_JAR` to the absolute path of that release jar.
+
+[The exporter](ReminderTransitions.tla) overrides `RecordStep` only during replay fixture generation. TLC prints one row per enabled `Next` action before deduplication. This includes self-loops, both call inputs and every legal snooze target. The output goes to `app/build/generated/tla/transitions.txt`. Gradle regenerates it when the model, exporter or configuration changes.
+
+[ReminderTransitionsTest](../../app/src/test/java/de/agross/calendar/ReminderTransitionsTest.kt) checks 71,378 distinct inputs across 7,680 source states against TLC’s generated count. It rejects duplicate inputs and missing source states. When changing the bounds, review the two-key encoding and update the expected counts after inspecting the new graph.
+
+Each row starts from a fresh logical state. The test calls Kotlin scheduling, completion, undo, dismissal and snooze code. The adapter supplies the clock, calendar, silence flag and alert list updates. It compares stored alerts, saved snapshots, completion, dismissal, scan time and fired keys. List order, repeat count, wake time and event metadata lie outside this abstraction. Each source state also passes through JSON serialization. This checks the data needed for restart. Android process management, UI dispatch and fairness remain outside the JVM test.
+
 ## Read a trace
 
 One occurrence has reminders at minutes 2 and 3. Time advances independently of scans, so a scan can be late. The calendar can remove or restore either reminder between steps. `checked` records the last scan minute.
