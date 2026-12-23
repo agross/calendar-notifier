@@ -1,5 +1,7 @@
 package de.agross.calendar
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performScrollTo
@@ -37,8 +39,10 @@ class ActionButtonsTest {
             val scheme = if (dark.value) androidx.compose.material3.darkColorScheme(primary = Color.Yellow)
                 else androidx.compose.material3.lightColorScheme(primary = Color.Magenta)
             androidx.compose.material3.MaterialTheme(colorScheme = scheme) {
-                if (preview.value) ActionPreview(defaultAlertActions) {}
-                else ActionButtons(defaultAlertActions, false) {}
+                Box(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
+                    if (preview.value) ActionPreview(defaultAlertActions) {}
+                    else ActionButtons(defaultAlertActions, false) {}
+                }
             }
         }
         for (night in listOf(false, true)) for (draft in listOf(false, true)) {
@@ -46,14 +50,18 @@ class ActionButtonsTest {
                 dark.value = night
                 preview.value = draft
             }
-            checkFill("Snooze", Color(0xFFD8F3DE))
-            checkFill("In 5 min", Color(0xFFD8F3DE))
-            checkFill("Dismiss", Color(0xFFFFE0DF))
-            checkFill("Silence", Color(0xFFDDEBFF))
-            checkFill("Custom", Color.White)
-            checkFill(DISMISS_OCCURRENCE_LABEL, Color(0xFF801D2A))
+            fun checkVisibleFill(label: String, expected: Color) {
+                ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+                checkFill(label, expected)
+            }
+            checkVisibleFill("Snooze", Color(0xFFD8F3DE))
+            checkVisibleFill("In 5 min", Color(0xFFD8F3DE))
+            checkVisibleFill("Dismiss", Color(0xFFFFE0DF))
+            checkVisibleFill("Silence", Color(0xFFDDEBFF))
+            checkVisibleFill("Custom", Color.White)
             val custom = ui.onNodeWithText("Custom").captureToImage().toPixelMap()
             assertTrue((0 until custom.height / 5).any { custom[custom.width / 2, it] == Color(0xFF9AABA5) })
+            checkVisibleFill(DISMISS_OCCURRENCE_LABEL, Color(0xFF801D2A))
         }
     }
 
