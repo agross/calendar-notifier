@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
     <application android:name=".Notifier" android:label="Calendar Notifier" android:allowBackup="false"
-        android:icon="@drawable/bell" android:theme="@style/CalendarTheme">
+        android:icon="@mipmap/ic_launcher" android:theme="@style/CalendarTheme">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
