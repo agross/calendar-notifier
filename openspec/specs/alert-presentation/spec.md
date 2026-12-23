@@ -191,6 +191,13 @@ The app SHALL default to grouping notifications and support separate notificatio
 
 The app SHALL evaluate full-screen presentation separately from posting a notification. Full-screen alerts default to enabled both while unlocked and over the lock screen. Saved interruption preferences SHALL be respected.
 
+#### Scenario: Fit reminder choices on screen
+
+- **WHEN** a full-screen reminder opens
+- **THEN** the app gives the event details and available choices priority over decorative spacing and the bell
+- **AND** the bell shrinks or disappears before the user needs to scroll
+- **AND** if the content still exceeds the available height, all choices remain reachable by scrolling without reducing button sizes or gaps
+
 #### Scenario: Optional full-screen access
 
 - **WHEN** the user opens the agenda with required permissions granted, lock-screen alerts enabled and full-screen access missing

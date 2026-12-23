@@ -1,5 +1,10 @@
 package de.agross.calendar
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsProperties
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +50,22 @@ class ActionButtonsTest {
         checkFill(DISMISS_OCCURRENCE_LABEL, Color(0xFF801D2A))
         ui.onNodeWithText("10 min before start").performClick()
         assertEquals(AlertChoice(-10), selected)
+    }
+
+    @Test fun bellYieldsToChoicesBeforeScrolling() {
+        val height = androidx.compose.runtime.mutableStateOf(240.dp)
+        ui.setContent {
+            RingLayout(Modifier.width(310.dp).height(height.value)) {
+                Box(Modifier.height(100.dp))
+                ActionButtons(listOf(AlertChoice(AlertKind.CUSTOM), AlertChoice(AlertKind.DISMISS, width = ActionWidth.FULL)), false, null)
+            }
+        }
+        fun scrollRange() = ui.onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(0f, scrollRange().maxValue(), 0f)
+        ui.runOnIdle { height.value = 140.dp }
+        assertTrue(scrollRange().maxValue() > 0f)
+        ui.onNodeWithText("Dismiss").performScrollTo()
+        assertTrue(scrollRange().value() > 0f)
     }
 
     @Test fun fixedFractionsKeepTheirWidthEvenOnIncompleteRows() {

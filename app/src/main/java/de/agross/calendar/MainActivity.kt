@@ -192,6 +192,26 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Composable
+internal fun RingLayout(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // Keep the viewport as a minimum inside the scroll area so only spare height goes to the bell.
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                if (maxHeight >= 48.dp) {
+                    val diameter = minOf(80.dp, maxHeight - 8.dp)
+                    Icon(Icons.Default.NotificationsActive, null,
+                        Modifier.padding(bottom = 8.dp).size(diameter).background(peach, CircleShape).padding(diameter / 5),
+                        tint = ink)
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
+    }
+}
+
 class RingActivity : ComponentActivity() {
     private var key by mutableStateOf("")
     override fun onNewIntent(intent: Intent) {
@@ -214,16 +234,16 @@ class RingActivity : ComponentActivity() {
                 val picking = custom != null
                 BackHandler(picking) { custom = null }
                 Surface(Modifier.fillMaxSize(),color=if(picking) paper else ink,contentColor=if(picking) MaterialTheme.colorScheme.onBackground else Color.White) {
-                    Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
-                        if(picking) Snooze(app,key,snapshot.state,custom == true){finish()}
-                        else {
-                            Spacer(Modifier.height(48.dp))
-                            Icon(Icons.Default.NotificationsActive,null,Modifier.size(112.dp).background(peach,CircleShape).padding(26.dp),tint=ink)
+                    if (picking) {
+                        Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                            Snooze(app,key,snapshot.state,custom == true){finish()}
+                        }
+                    } else {
+                        RingLayout(Modifier.systemBarsPadding()) {
                             Text(a.event.calendar,color=mint)
                             Text(a.event.title,fontSize=34.sp,fontWeight=FontWeight.Bold,lineHeight=40.sp)
                             Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
-                            Spacer(Modifier.height(32.dp))
                             Surface(shape=MaterialTheme.shapes.large, color=MaterialTheme.colorScheme.surfaceContainer) {
                                 Box(Modifier.padding(16.dp)) {
                                     AlertChoices(app, snapshot.state.config, a, pick = { custom = it }, close = { finish() })
