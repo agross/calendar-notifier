@@ -32,24 +32,26 @@ class ActionButtonsTest {
         assertEquals(label, expected, pixels[pixels.width / 2, pixels.height / 5])
     }
 
-    @Test fun actionsKeepTheirColorsInBothThemesAndPreview() {
+    @Test fun actionsKeepTheirColorsInBothThemes() = checkActionColors {
+        Box(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
+            ActionButtons(defaultAlertActions, false) {}
+        }
+    }
+
+    @Test fun previewKeepsActionColorsInBothThemes() = checkActionColors {
+        ActionPreview(defaultAlertActions) {}
+    }
+
+    // Keep the same window attached while changing the palette.
+    private fun checkActionColors(content: @androidx.compose.runtime.Composable () -> Unit) {
         val dark = androidx.compose.runtime.mutableStateOf(false)
-        val preview = androidx.compose.runtime.mutableStateOf(false)
         ui.setContent {
             val scheme = if (dark.value) androidx.compose.material3.darkColorScheme(primary = Color.Yellow)
                 else androidx.compose.material3.lightColorScheme(primary = Color.Magenta)
-            androidx.compose.material3.MaterialTheme(colorScheme = scheme) {
-                Box(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
-                    if (preview.value) ActionPreview(defaultAlertActions) {}
-                    else ActionButtons(defaultAlertActions, false) {}
-                }
-            }
+            androidx.compose.material3.MaterialTheme(colorScheme = scheme, content = content)
         }
-        for (night in listOf(false, true)) for (draft in listOf(false, true)) {
-            ui.runOnIdle {
-                dark.value = night
-                preview.value = draft
-            }
+        for (night in listOf(false, true)) {
+            ui.runOnIdle { dark.value = night }
             fun checkVisibleFill(label: String, expected: Color) {
                 ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
                 checkFill(label, expected)
