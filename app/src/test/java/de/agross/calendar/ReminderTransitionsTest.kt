@@ -62,9 +62,51 @@ class ReminderTransitionsTest {
             else -> error("Unknown action $op")
         }
         return Snapshot(if (op == "tick") now + MIN else now,
-            if (op == "calendar") keys(arg) else calendar,
-            next.copy(alerts = normalize(next.alerts),
-                completedAlerts = next.completedAlerts.mapValues { normalize(it.value) }), fired)
+            if (op == "calendar") keys(arg) else calendar, next, fired)
+    }
+
+    private fun Snapshot.project() = copy(state = state.copy(alerts = normalize(state.alerts),
+        completedAlerts = state.completedAlerts.mapValues { normalize(it.value) }))
+
+    private data class Action(val op: String, val key: Int = 0, val arg: Int = 0)
+    private val initial = Snapshot(MIN, minutes, State(backup = backup, checked = MIN), emptyList())
+
+    private fun graph(): Map<Snapshot, Map<Action, Snapshot>> {
+        val rows = mutableMapOf<String, Snapshot>()
+        val edges = mutableMapOf<Snapshot, MutableMap<Action, Snapshot>>()
+        File(requireNotNull(System.getProperty("reminder.transitions"))).forEachLine { line ->
+            if (!line.startsWith("\"STEP|")) return@forEachLine
+            val f = line.removeSurrounding("\"").split('|')
+            val source = rows.getOrPut(f[4]) { decode(f[4]) }
+            val target = rows.getOrPut(f[5]) { decode(f[5]) }
+            val action = Action(f[1], f[2].toInt(), f[3].toInt())
+            check(edges.getOrPut(source) { mutableMapOf() }.put(action, target) == null)
+        }
+        return edges
+    }
+
+    @Test fun carryConcreteStateAlongEveryShortestPrefixAndOneMoreStep() {
+        val graph = graph()
+        val queue = ArrayDeque(listOf(initial))
+        val reached = mutableSetOf(initial)
+        var steps = 0
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            for ((action, expected) in graph.getValue(current.project())) {
+                val actual = replay(current, action.op, action.key, action.arg)
+                assertEquals(action.toString(), expected, actual.project())
+                steps++
+                // Branch from the first concrete prefix to each node. Never rebuild it from TLC.
+                if (reached.add(expected)) {
+                    val json = Json.encodeToString(State.serializer(), actual.state)
+                    val restored = Json.decodeFromString(State.serializer(), json)
+                    assertEquals(actual.state, restored)
+                    queue.addLast(actual.copy(state = restored))
+                }
+            }
+        }
+        assertEquals(7680, reached.size)
+        assertEquals(71378, steps)
     }
 
     @Test fun everyReachableTransitionMatchesKotlin() {
@@ -89,7 +131,7 @@ class ReminderTransitionsTest {
             }
             val expected = rows.getOrPut(fields[5]) { decode(fields[5]) }
             val actual = replay(before, fields[1], fields[2].toInt(), fields[3].toInt())
-            assertEquals(input, expected, actual)
+            assertEquals(input, expected, actual.project())
         }
         // TLC generates one initial state plus one successor per enabled action, including self-loops.
         assertEquals(7680, sources.size)
