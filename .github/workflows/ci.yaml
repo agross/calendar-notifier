@@ -61,6 +61,15 @@ jobs:
       - name: Build APKs, run unit tests and lint
         run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug
 
+      - name: Verify TLA+ safety, liveness and conformance coverage
+        run: |
+          python3 docs/tla/coverage.py
+          python3 docs/tla/check_replay.py
+          ./gradlew --stacktrace checkReminderModels
+
+      - name: Check that scheduler mutations fail conformance tests
+        run: python3 docs/tla/mutations.py
+
       - name: Build release APK
         run: ./gradlew --stacktrace --project-prop "ciRunNumber=$GITHUB_RUN_NUMBER" assembleRelease
 

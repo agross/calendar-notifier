@@ -20,7 +20,26 @@ Run `./gradlew testDebugUnitTest --tests '*ReminderTransitionsTest'` from the re
 
 [ReminderTransitionsTest](../../app/src/test/java/de/agross/calendar/ReminderTransitionsTest.kt) checks 71,378 distinct inputs across 7,680 source states against TLC’s generated count. It rejects duplicate inputs and missing source states. When changing the bounds, review the two-key encoding and update the expected counts after inspecting the new graph.
 
-Each row starts from a fresh logical state. The test calls Kotlin scheduling, completion, undo, dismissal and snooze code. The adapter supplies the clock, calendar, silence flag and alert list updates. It compares stored alerts, saved snapshots, completion, dismissal, scan time and fired keys. List order, repeat count, wake time and event metadata lie outside this abstraction. Each source state also passes through JSON serialization. This checks the data needed for restart. Android process management, UI dispatch and fairness remain outside the JVM test.
+Each row starts from a fresh logical state. The test calls Kotlin scheduling, completion, undo, dismissal and snooze code. The adapter supplies the clock and calendar. Dismiss, silence and snooze use the same command function as `Notifier`. It compares stored alerts, saved snapshots, completion, dismissal, scan time and fired keys. List order, repeat count, wake time and event metadata lie outside this abstraction. Each source state also passes through JSON serialization. This checks the data needed for restart. Android process management, UI dispatch and fairness remain outside the JVM test.
+
+## Validation in CI
+
+Run these checks from the repository root with the Android SDK and Java configured.
+
+```sh
+./gradlew testDebugUnitTest checkReminderModels
+python3 docs/tla/check_replay.py
+python3 docs/tla/coverage.py
+python3 docs/tla/mutations.py
+```
+
+The first command runs all replay tests and checks both progress configurations plus the original lifecycle. CI verifies the JUnit results so a skipped or removed replay cannot silently pass. The [coverage map](coverage.md) ties current OpenSpec requirements to checked properties or explicit exclusions. Its checker validates headings and references, not the meaning of scenario text.
+
+The lifecycle has two additional traversals. One follows TLC edges from the initial state, branching from the first shortest path to each abstract state. It preserves Kotlin repeat counts and metadata through the production serializer and loader. The other generates actions from Kotlin state and requires every projected transition to exist in TLC. Both explore every bounded input from one concrete representative per abstract state. They do not enumerate all histories or out-of-model commands.
+
+The mutation script copies build inputs into a temporary directory, runs a clean baseline and introduces six defects individually. A mutation must cause an assertion failure in its designated test. Missing reports, stale source anchors, compilation failures and surviving mutations fail the check. The original checkout stays untouched.
+
+[ClockChanges](ClockChanges.tla) adds 208 transitions from 26 states for a fixed-time reminder. Replay samples both Berlin daylight-saving transitions, including backward jumps and missed alarms. A separate test changes the device time zone between snooze and a delayed wakeup. These tests do not cover all-day civil-time conversions.
 
 ## Recurring occurrences
 

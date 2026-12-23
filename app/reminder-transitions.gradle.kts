@@ -28,6 +28,20 @@ val fetchTlc = tasks.register("fetchReminderTlc") {
 }
 
 val modelDir = rootProject.file("docs/tla")
+// Run the uninstrumented lifecycle and both fairness configurations independently of replay.
+val checkReminderModels = tasks.register("checkReminderModels")
+listOf("ReminderLifecycle", "ReminderProgress", "TimelyDelivery").forEach { config ->
+    val model = if (config == "TimelyDelivery") "ReminderProgress" else config
+    val verify = tasks.register<JavaExec>("check$config") {
+        dependsOn(fetchTlc)
+        classpath = files(tlc)
+        mainClass.set("tlc2.TLC")
+        workingDir(modelDir)
+        args("-metadir", temporaryDir.absolutePath, "-noGenerateSpecTE", "-config", "$config.cfg", model)
+    }
+    checkReminderModels.configure { dependsOn(verify) }
+}
+
 // Independent bounded models keep the cross-product of unrelated choices out of TLC.
 listOf("ReminderTransitions", "Occurrences", "CalendarChanges", "Wakeups", "Persistence", "ConcurrentActions", "ClockChanges").forEach { model ->
     val base = model == "ReminderTransitions"
