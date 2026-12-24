@@ -44,7 +44,7 @@ The mutation script copies build inputs into a temporary directory, runs a clean
 
 ## Machine-checked proofs
 
-`python3 docs/tla/proofs.py` runs TLAPS in a temporary directory with strict checking and no cached proofs. It downloads a checksum-pinned TLAPM release on Apple Silicon and Linux (x86-64 or ARM64). Set `TLAPM` to a local executable to run offline or on another platform.
+`python3 docs/tla/proofs.py` runs TLAPS in a temporary directory with strict checking and no cached proofs. It downloads the [rolling TLAPM build](https://github.com/tlaplus/tlapm/releases/tag/1.6.0-pre) on Apple Silicon and Linux (x86-64 or ARM64). Set `TLAPM` to a local executable to run offline or on another platform.
 
 `Occurrences.tla` instantiates `OccurrenceCore.tla` with four keys and two occurrences. TLC checks that the instrumented replay satisfies the core specification. TLAPS checks the same actions without fixing those bounds. The Kotlin replay remains the implementation check.
 
