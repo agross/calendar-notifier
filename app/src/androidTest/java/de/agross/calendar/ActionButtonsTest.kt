@@ -56,14 +56,16 @@ class ActionButtonsTest {
                 ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
                 checkFill(label, expected)
             }
-            checkVisibleFill("Snooze", Color(0xFFD8F3DE))
-            checkVisibleFill("In 5 min", Color(0xFFD8F3DE))
-            checkVisibleFill("Dismiss", Color(0xFFFFE0DF))
-            checkVisibleFill("Silence", Color(0xFFDDEBFF))
-            checkVisibleFill("Custom", Color.White)
+            fun colors(category: ActionPalette) = if (night) category.dark else category.light
+            checkVisibleFill("Snooze", colors(ActionPalette.Delay).fill)
+            checkVisibleFill("In 5 min", colors(ActionPalette.Delay).fill)
+            checkVisibleFill("10 min before start", colors(ActionPalette.BeforeStart).fill)
+            checkVisibleFill("Dismiss", colors(ActionPalette.Dismiss).fill)
+            checkVisibleFill("Silence", colors(ActionPalette.Silence).fill)
+            checkVisibleFill("Custom", colors(ActionPalette.Custom).fill)
             val custom = ui.onNodeWithText("Custom").captureToImage().toPixelMap()
-            assertTrue((0 until custom.height / 5).any { custom[custom.width / 2, it] == Color(0xFF9AABA5) })
-            checkVisibleFill(DISMISS_OCCURRENCE_LABEL, Color(0xFF801D2A))
+            assertTrue((0 until custom.height / 5).any { custom[custom.width / 2, it] == colors(ActionPalette.Custom).ink })
+            checkVisibleFill(DISMISS_OCCURRENCE_LABEL, colors(ActionPalette.Complete).fill)
         }
     }
 
@@ -75,11 +77,11 @@ class ActionButtonsTest {
             }
         }
         assertEquals(bounds("Snooze").top, bounds("Silence").top)
-        checkFill("Snooze", Color(0xFFD8F3DE))
-        checkFill("In 5 min", Color(0xFFD8F3DE))
-        checkFill("10 min before start", Color(0xFFD8F3DE))
-        checkFill("Dismiss", Color(0xFFFFE0DF))
-        checkFill("Silence", Color(0xFFDDEBFF))
+        checkFill("Snooze", Color(0xFF9DE6B2))
+        checkFill("In 5 min", Color(0xFF9DE6B2))
+        checkFill("10 min before start", Color(0xFFFFCF68))
+        checkFill("Dismiss", Color(0xFFFFB4AB))
+        checkFill("Silence", Color(0xFFA7D2FF))
         checkFill("Custom", Color.White)
         val custom = bounds("Custom")
         assertEquals(custom.top - bounds("In 1 day").bottom,
@@ -135,7 +137,7 @@ class ActionButtonsTest {
                 }
             }
         }
-        checkFill("Unsilence", Color(0xFFDDEBFF))
+        checkFill("Unsilence", Color(0xFFA7D2FF))
         val rows = listOf("Unsilence", "Custom", "Dismiss", DISMISS_OCCURRENCE_LABEL, "Snooze").map(::bounds)
         assertTrue(rows.zipWithNext().all { (first, next) -> first.bottom <= next.top })
     }

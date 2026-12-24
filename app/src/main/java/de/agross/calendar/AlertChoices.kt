@@ -8,6 +8,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -88,16 +89,28 @@ internal fun currentMinute(): Long {
     return now
 }
 
-internal enum class ActionPalette(val fill: Color, val ink: Color, val outline: BorderStroke? = null) {
-    Delay(Color(0xFFD8F3DE), Color(0xFF145B32)),
-    Dismiss(Color(0xFFFFE0DF), Color(0xFFA01F24)),
-    Silence(Color(0xFFDDEBFF), Color(0xFF144D92)),
-    Custom(Color.White, Color(0xFF344742), BorderStroke(1.dp, Color(0xFF9AABA5))),
-    Complete(Color(0xFF801D2A), Color.White)
+internal data class ActionColors(val fill: Color, val ink: Color, val outline: BorderStroke? = BorderStroke(1.dp, ink))
+
+internal enum class ActionPalette(val light: ActionColors, val dark: ActionColors) {
+    Delay(ActionColors(Color(0xFF9DE6B2), Color(0xFF073B20)),
+        ActionColors(Color(0xFF104B30), Color(0xFFACF5C4))),
+    BeforeStart(ActionColors(Color(0xFFFFCF68), Color(0xFF482900)),
+        ActionColors(Color(0xFF583A00), Color(0xFFFFDC88))),
+    Dismiss(ActionColors(Color(0xFFFFB4AB), Color(0xFF61070E)),
+        ActionColors(Color(0xFF62232A), Color(0xFFFFD1CD))),
+    Silence(ActionColors(Color(0xFFA7D2FF), Color(0xFF002F60)),
+        ActionColors(Color(0xFF123F69), Color(0xFFCAE5FF))),
+    Custom(ActionColors(Color.White, Color(0xFF344742)),
+        ActionColors(Color(0xFF303638), Color(0xFFE2E9EA))),
+    Complete(ActionColors(Color(0xFF801D2A), Color.White, null),
+        ActionColors(Color(0xFFAC2434), Color.White));
+
+    fun forSurface(surface: Color) = if (surface.luminance() < 0.5f) dark else light
 }
 
-internal val AlertKind.palette get() = when (this) {
-    AlertKind.SNOOZE, AlertKind.TIME -> ActionPalette.Delay
+internal val AlertChoice.palette get() = when (kind) {
+    AlertKind.SNOOZE -> ActionPalette.Delay
+    AlertKind.TIME -> if (minutes < 0) ActionPalette.BeforeStart else ActionPalette.Delay
     AlertKind.DISMISS -> ActionPalette.Dismiss
     AlertKind.SILENCE -> ActionPalette.Silence
     AlertKind.CUSTOM -> ActionPalette.Custom
@@ -157,7 +170,7 @@ internal fun ActionButtons(choices: List<AlertChoice>, silent: Boolean, select: 
                             ActionWidth.HALF -> Modifier.width(available / 2 - gap)
                             ActionWidth.FULL -> Modifier.fillMaxWidth()
                         }
-                        val palette = choice.kind.palette
+                        val palette = choice.palette.forSurface(MaterialTheme.colorScheme.surface)
                         Button(onClick = { select?.invoke(choice) }, enabled = select != null,
                             modifier = size.fillMaxHeight().heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.fill, contentColor = palette.ink,

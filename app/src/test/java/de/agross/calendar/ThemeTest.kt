@@ -13,6 +13,19 @@ class ThemeTest {
     }
 
     @Test fun actionLabelsStayReadableInEveryTheme() {
-        for (palette in ActionPalette.entries) readable(palette.ink, palette.fill)
+        for (palette in ActionPalette.entries) {
+            for (surface in listOf(Color.White, Color.Black)) {
+                val colors = palette.forSurface(surface)
+                readable(colors.ink, colors.fill)
+                readable(if (colors.outline == null) colors.fill else colors.ink, surface)
+            }
+        }
+    }
+
+    @Test fun onlyBeforeStartPresetsUseAmber() {
+        assertTrue(AlertChoice(-1).palette == ActionPalette.BeforeStart)
+        assertTrue(AlertChoice(-60).palette == ActionPalette.BeforeStart)
+        assertTrue(AlertChoice(5).palette == ActionPalette.Delay)
+        assertTrue(AlertChoice(AlertKind.SNOOZE).palette == ActionPalette.Delay)
     }
 }

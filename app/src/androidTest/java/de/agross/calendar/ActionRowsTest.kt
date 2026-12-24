@@ -61,7 +61,7 @@ class ActionRowsTest {
             ui.runOnIdle { dark.value = night }
             for (choice in choices) {
                 val pixels = handle(choice.kind.title).performScrollTo().captureToImage().toPixelMap()
-                val colors = choice.kind.palette
+                val colors = if (night) choice.palette.dark else choice.palette.light
                 assertEquals(choice.kind.title, colors.fill, pixels[pixels.width / 2, pixels.height / 5])
                 assertTrue((0 until pixels.height).any { pixels[pixels.width / 2, it] == colors.ink })
             }

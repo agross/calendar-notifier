@@ -86,7 +86,7 @@ internal fun ActionRows(actions: List<AlertChoice>, edit: (Int) -> Unit, update:
                 Row(Modifier.graphicsLayer { translationX = swipe }
                     .background(if (dragging == action) colors.primaryContainer else colors.surfaceContainer),
                     verticalAlignment = Alignment.CenterVertically) {
-                    val palette = action.kind.palette
+                    val palette = action.palette.forSurface(colors.surface)
                     Icon(Icons.Default.DragHandle, "Move ${action.label} $value".trimEnd(),
                         Modifier.size(48.dp).pointerInput(actions) {
                             detectVerticalDragGestures(

@@ -97,15 +97,15 @@ class ProviderTest {
             ui.onNodeWithText("Alerts").performClick()
             ui.onNodeWithText("Notification test").assertIsDisplayed()
             checkColor(ui.onNodeWithText("Active · 1"), scheme.primary)
-            checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.fill)
+            checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.forSurface(scheme.surface).fill)
         }
         val intent = Intent(app, RingActivity::class.java).setData(Uri.fromParts("alert", key, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ActivityScenario.launch<RingActivity>(intent).use {
             ui.onNodeWithText("Notification test").assertIsDisplayed()
             val screen = ui.onRoot().captureToImage().toPixelMap()
-            assertEquals(scheme.primaryContainer, screen[2, screen.height / 2])
-            checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.fill)
+            assertEquals(scheme.surface, screen[2, screen.height / 2])
+            checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.forSurface(scheme.surface).fill)
         }
     }
 

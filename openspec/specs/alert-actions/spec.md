@@ -79,8 +79,9 @@ Active and full-screen alerts SHALL show labeled buttons in the saved order, usi
 #### Scenario: Identify actions by category
 
 - **WHEN** an alert offers all action categories
-- **THEN** Snooze and all preset delays are pastel green, Dismiss is pastel red and Silence is pastel blue
-- **AND** Custom is white with an outline and Dismiss all reminders for this occurrence is dark red with white text
+- **THEN** Snooze and positive delays are green, presets before the appointment start are amber, Dismiss is red and Silence is blue
+- **AND** Custom is outlined and neutral, and Dismiss all reminders for this occurrence is deep red with white text
+- **AND** button edges contrast with the surrounding surface and labels have at least 4.5:1 contrast against their fill in both modes
 - **AND** with Auto width, Custom and Dismiss all each occupy a full row at their configured positions
 
 #### Scenario: Silence an alert

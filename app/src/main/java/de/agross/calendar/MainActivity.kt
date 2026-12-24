@@ -243,9 +243,7 @@ class RingActivity : ComponentActivity() {
                 }
                 var picking by remember(key) { mutableStateOf(false) }
                 BackHandler(picking) { picking = false }
-                val colors = MaterialTheme.colorScheme
-                Surface(Modifier.fillMaxSize(), color = if (picking) colors.surface else colors.primaryContainer,
-                    contentColor = if (picking) colors.onSurface else colors.onPrimaryContainer) {
+                Surface(Modifier.fillMaxSize()) {
                     if (picking) {
                         Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {

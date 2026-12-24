@@ -30,7 +30,8 @@ The app SHALL follow Android’s light or dark appearance across the agenda, cal
 #### Scenario: Recognize actions in every palette
 
 - **WHEN** the user views an active alert, full-screen alert, action preview or editor drag handles after changing palette or mode
-- **THEN** Snooze and delays retain their green, Dismiss its red, Silence its blue, Custom its outlined white and Dismiss all its dark red
+- **THEN** the full-screen alert uses the system surface and its matching text color
+- **AND** action fills and labels adapt to light and dark mode while retaining green for delays, amber for before-start presets, red for Dismiss, blue for Silence, outlined neutral for Custom and deep red for Dismiss all
 - **AND** action labels remain legible
 
 ### Requirement: Alert output
