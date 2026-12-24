@@ -14,7 +14,7 @@ TLC reads [ReminderLifecycle.cfg](ReminderLifecycle.cfg) and explores all enable
 
 ## Check Kotlin conformance
 
-Run `./gradlew testDebugUnitTest --tests '*ReminderTransitionsTest'` from the repository root. The full unit suite includes this test. Gradle downloads the SHA-256-pinned TLA+ 1.8.0 jar once into its user cache. For an offline first run, set `TLA2TOOLS_JAR` to the absolute path of that release jar.
+Run `./gradlew testDebugUnitTest --tests '*ReminderTransitionsTest'` from the repository root. The full unit suite includes this test. Gradle downloads the TLA+ 1.8.0 jar once into its user cache. [Upstream replaces the jar at the same URL](https://github.com/tlaplus/tlaplus/issues/1380#issuecomment-4320313201), so fresh downloads can differ. For an offline first run, set `TLA2TOOLS_JAR` to the absolute path of that release jar.
 
 [The exporter](ReminderTransitions.tla) overrides `RecordStep` only during replay fixture generation. TLC prints one row per enabled `Next` action before deduplication. This includes self-loops, both call inputs and every legal snooze target. The output goes to `app/build/generated/tla/transitions.txt`. Gradle regenerates it when the model, exporter or configuration changes.
 
