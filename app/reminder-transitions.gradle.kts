@@ -49,6 +49,7 @@ listOf("ReminderTransitions", "Occurrences", "CalendarChanges", "Wakeups", "Pers
     val trace = layout.buildDirectory.file("generated/tla/$name.txt").get().asFile
     val export = tasks.register<JavaExec>("export${model.removeSuffix("Transitions")}Transitions") {
         if (base) inputs.file(modelDir.resolve("ReminderLifecycle.tla"))
+        if (model == "Occurrences") inputs.file(modelDir.resolve("OccurrenceCore.tla"))
         dependsOn(fetchTlc)
         classpath = files(tlc)
         mainClass.set("tlc2.TLC")

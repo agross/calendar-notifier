@@ -29,6 +29,7 @@ Run these checks from the repository root with the Android SDK and Java configur
 ```sh
 ./gradlew testDebugUnitTest checkReminderModels
 python3 docs/tla/check_replay.py
+python3 docs/tla/proofs.py
 python3 docs/tla/coverage.py
 python3 docs/tla/mutations.py
 ```
@@ -40,6 +41,14 @@ The lifecycle has two additional traversals. One follows TLC edges from the init
 The mutation script copies build inputs into a temporary directory, runs a clean baseline and introduces six defects individually. A mutation must cause an assertion failure in its designated test. Missing reports, stale source anchors, compilation failures and surviving mutations fail the check. The original checkout stays untouched.
 
 [ClockChanges](ClockChanges.tla) adds 208 transitions from 26 states for a fixed-time reminder. Replay samples both Berlin daylight-saving transitions, including backward jumps and missed alarms. A separate test changes the device time zone between snooze and a delayed wakeup. These tests do not cover all-day civil-time conversions.
+
+## Machine-checked proofs
+
+`python3 docs/tla/proofs.py` runs TLAPS in a temporary directory with strict checking and no cached proofs. It downloads a checksum-pinned TLAPM release on Apple Silicon and Linux (x86-64 or ARM64). Set `TLAPM` to a local executable to run offline or on another platform.
+
+`Occurrences.tla` instantiates `OccurrenceCore.tla` with four keys and two occurrences. TLC checks that the instrumented replay satisfies the core specification. TLAPS checks the same actions without fixing those bounds. The Kotlin replay remains the implementation check.
+
+`DismissalProof.tla` proves that dismissal records the key, ignored keys remain ignored, and no ignored key can be stored in a live or saved alert or fired. The core models retained records only. Expiry and storage failures are outside this theorem.
 
 ## Recurring occurrences
 

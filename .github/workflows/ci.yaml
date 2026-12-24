@@ -64,6 +64,7 @@ jobs:
       - name: Verify TLA+ safety, liveness and conformance coverage
         run: |
           python3 docs/tla/coverage.py
+          python3 docs/tla/proofs.py
           python3 docs/tla/check_replay.py
           ./gradlew --stacktrace checkReminderModels
 
