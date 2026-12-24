@@ -38,6 +38,6 @@ with tempfile.TemporaryDirectory() as directory:
     executable = prover(work)
     source = Path(__file__).parent
     shutil.copy(source / "OccurrenceCore.tla", work)
-    for module in ("DismissalProof.tla",):
+    for module in ("DismissalProof.tla", "IsolationProof.tla"):
         shutil.copy(source / module, work)
         subprocess.run([executable, "--strict", "--nofp", module], cwd=work, check=True)

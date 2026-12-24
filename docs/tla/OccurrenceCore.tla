@@ -38,4 +38,18 @@ Spec == Init /\ [][Next]_vars
 \* No pruning in this model. The guarantee lasts while dismissal records are retained.
 Excluded == ignored \cap (alerts \cup fired) = {}
 Preserved == [][ignored \subseteq ignored']_vars
+
+Saved == alerts \ Live
+Changed(o) == (o \in done) # (o \in done')
+Isolated(o) ==
+    /\ UNCHANGED <<alerts, delayed, ignored>>
+    /\ fired' = {}
+    /\ \A j \in Owners \ {o} : ~Changed(j)
+    /\ \A k \in alerts :
+        IF Owner(k) = o
+        THEN /\ (k \in Live') = (k \in Saved)
+             /\ (k \in Saved') = (k \in Live)
+        ELSE /\ (k \in Live') = (k \in Live)
+             /\ (k \in Saved') = (k \in Saved)
+LocalCompletion == [][\A o \in Owners : Changed(o) => Isolated(o)]_vars
 =======================================================================

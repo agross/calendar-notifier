@@ -23,9 +23,6 @@ ReplayNext ==
 ReplaySpec == Init /\ [][ReplayNext]_vars
 Valid == /\ delayed \subseteq alerts /\ alerts \cap ignored = {} /\ fired \subseteq Live
          /\ alerts \cup ignored \subseteq Keys /\ done \subseteq Owners
-LocalCompletion == [][\A o \in Owners : (o \in done) # (o \in done') =>
-    /\ UNCHANGED <<alerts, delayed, ignored>>
-    /\ \A j \in Owners \ {o} : (j \in done) = (j \in done')]_vars
 Combination == [][Scan =>
     /\ Waiting \subseteq Live'
     /\ \A k \in Candidates : (k \in ignored') =

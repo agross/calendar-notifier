@@ -50,6 +50,8 @@ The mutation script copies build inputs into a temporary directory, runs a clean
 
 `DismissalProof.tla` proves that dismissal records the key, ignored keys remain ignored, and no ignored key can be stored in a live or saved alert or fired. The core models retained records only. Expiry and storage failures are outside this theorem.
 
+`IsolationProof.tla` proves that completion and undo flip exactly the selected occurrence's completion status and exchange its live and saved alerts. Other occurrences keep their status and alert visibility. Both actions preserve snoozes and dismissals and fire nothing. The proof also checks that only a toggle can change completion status. This scope matters because a later scan can intentionally combine reminders across occurrences, as demonstrated by the separate `OccurrenceIsolation.cfg` diagnostic.
+
 ## Recurring occurrences
 
 [Occurrences](Occurrences.tla) checks two occurrences of one series with reminders at minutes 2 and 4, and 3 and 5. Both combination settings are initial states. The JVM suite replays 27,258 transitions from 6,176 states. Repeats fall beyond minute 6. Snoozes wait until minute 5 and do not compete while waiting. Completion saves only the selected occurrence’s alerts.
