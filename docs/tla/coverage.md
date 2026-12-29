@@ -14,6 +14,7 @@ Run `python3 docs/tla/coverage.py` after adding or renaming requirements or chan
 | alert-actions | Individual controls | ConcurrentActions.NoLostUpdate | Queued dismissal and snooze. Audio and navigation excluded. |
 | alert-actions | Occurrence completion | Occurrences.LocalCompletion ReminderLifecycle.UndoExact | Scope and snapshot restoration for current records |
 | alert-actions | Empty alert view | Excluded | Empty screen navigation |
+| alert-presentation | Full-screen event title wrapping | Excluded | Text alignment and locale-specific hyphenation are Android layout behavior |
 | alert-presentation | System appearance | Excluded | Android theme |
 | alert-presentation | Alert output | Excluded | Delivery markers do not model physical output |
 | alert-presentation | Vibration and LED preview | Excluded | Hardware preview |
