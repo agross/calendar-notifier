@@ -6,8 +6,12 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextAlign
 import androidx.test.core.app.ActivityScenario
 
 import android.Manifest.permission.*
@@ -102,7 +106,12 @@ class ProviderTest {
         val intent = Intent(app, RingActivity::class.java).setData(Uri.fromParts("alert", key, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ActivityScenario.launch<RingActivity>(intent).use {
-            ui.onNodeWithText("Notification test").assertIsDisplayed()
+            val title = ui.onNodeWithText("Notification test").assertIsDisplayed()
+            val layouts = mutableListOf<TextLayoutResult>()
+            title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+            val style = layouts.single().layoutInput.style
+            assertEquals(TextAlign.Center, style.textAlign)
+            assertEquals(Hyphens.Auto, style.hyphens)
             val screen = ui.onRoot().captureToImage().toPixelMap()
             assertEquals(scheme.surface, screen[2, screen.height / 2])
             checkColor(ui.onNodeWithText("Dismiss"), ActionPalette.Dismiss.forSurface(scheme.surface).fill)

@@ -16,6 +16,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -252,7 +255,9 @@ class RingActivity : ComponentActivity() {
                     } else {
                         RingLayout(Modifier.systemBarsPadding()) {
                             Text(a.event.calendar)
-                            Text(a.event.title,fontSize=34.sp,fontWeight=FontWeight.Bold,lineHeight=40.sp)
+                            Text(a.event.title, fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp,
+                                textAlign = TextAlign.Center,
+                                style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph))
                             Text(a.event.start.fmt("EEE, dd MMM · HH:mm")+"  "+a.event.location)
                             Surface(shape=MaterialTheme.shapes.large, color=MaterialTheme.colorScheme.surfaceContainer) {
                                 Box(Modifier.padding(16.dp)) {

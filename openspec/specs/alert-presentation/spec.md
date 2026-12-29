@@ -6,6 +6,18 @@ Define how reminders look, sound and vibrate, and how users can preview an alert
 
 ## Requirements
 
+### Requirement: Full-screen event title wrapping
+The full-screen alert SHALL center each line of the event title and allow automatic hyphenation using the current text locale.
+
+#### Scenario: An event title wraps across lines
+- **WHEN** the event title wraps onto multiple lines
+- **THEN** each line is horizontally centered on the alert screen
+
+#### Scenario: A long word exceeds the available width
+- **WHEN** a word in the event title exceeds the available line width
+- **AND** Android provides a suitable hyphenation point for the current locale
+- **THEN** the title can wrap at that point without changing the stored event title
+
 ### Requirement: System appearance
 
 The app SHALL follow Android’s light or dark appearance across the agenda, calendar list, settings and reminder screens. On Android 12 and later these screens SHALL use the system color palette for surfaces, event cards, text and controls. Alert actions SHALL retain their category colors in every palette and mode.
