@@ -6,6 +6,12 @@ Run `python3 docs/tla/coverage.py` after adding or renaming requirements or chan
 
 | Spec | Requirement | Property | Scope or reason for exclusion |
 | --- | --- | --- | --- |
+| app-updates | Automatic and manual checks | Excluded | Android jobs and HTTP concurrency are independent of reminder scheduling |
+| app-updates | Release comparison and download | Excluded | GitHub metadata validation and presentation outside reminder models |
+| app-updates | User-controlled in-app download | Excluded | User-driven HTTP transfer and cancellation outside reminder models |
+| app-updates | APK verification | Excluded | APK integrity and Android signing identity outside reminder models |
+| app-updates | Android installation confirmation | Excluded | OS installer permissions and user consent outside reminder models |
+| app-updates | Recovery from failed checks | Excluded | HTTP caching, timeouts and rate limits outside reminder models |
 | alert-actions | Snoozing | ReminderLifecycle.RespectsDeadline | No early delivery after snooze. Picker and preset validation excluded. |
 | alert-actions | Configurable alert actions | Excluded | Editor, order and availability of buttons |
 | alert-actions | Alert action colors and layout | Excluded | Visual presentation |
