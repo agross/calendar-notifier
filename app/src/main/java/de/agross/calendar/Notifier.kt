@@ -17,6 +17,7 @@ data class Snapshot(val state: State = State(), val feed: Feed = Feed(emptyList(
 val codec = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
 class Notifier : Application() {
+    internal val updates by lazy { AppUpdates(this) }
     val live = MutableStateFlow(Snapshot())
     private val worker = Executors.newSingleThreadExecutor()
     private val prefs by lazy { getSharedPreferences("calendar", MODE_PRIVATE) }

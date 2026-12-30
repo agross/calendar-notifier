@@ -9,6 +9,12 @@ Calendar Notifier is a Kotlin and Jetpack Compose app for Android 14 and newer. 
 
 See the [behavior specifications](openspec/specs/) and [screen designs](docs/design/README.md).
 
+## App updates
+
+After first launch, Android schedules a daily check for stable GitHub releases when a network is available. You can also use **Settings → Check for updates**. GitHub receives ordinary HTTPS requests, not your calendar, preferences or device identifiers. Reminders do not depend on these checks.
+
+A newer release appears on the agenda. **Download and install** needs permission to install from this source. The app checks the published SHA-256, package, signing certificates and version before asking Android to confirm installation. A local debug build cannot be updated with a differently signed release. **Download APK in browser** opens the direct GitHub link instead; the app does not verify browser downloads.
+
 ## License
 
 Calendar Notifier is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).

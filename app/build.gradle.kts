@@ -35,6 +35,7 @@ kotlin {
 apply(from = "reminder-transitions.gradle.kts")
 
 dependencies {
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")

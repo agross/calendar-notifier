@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CalendarTheme {
                 val snapshot by app.live.collectAsState()
+                val checks = rememberChecks(app)
                 var page by rememberSaveable { mutableStateOf(if(mandatory.all(app::allowed)) "Agenda" else "Permissions") }
                 var cal by rememberSaveable { mutableStateOf("") }
                 var filter by rememberSaveable { mutableStateOf("") }
@@ -86,6 +87,9 @@ class MainActivity : ComponentActivity() {
                                 Heading(page)
                             }
                             snapshot.error?.let { Hint(it) }
+                            if (checks != null && page in listOf("Agenda", "Settings", "Permissions")) {
+                                UpdatePanel(app.updates, checks, page != "Agenda")
+                            }
                             when(page) {
                                 "Agenda" -> Agenda(snapshot,filter,{filter=it},{page=it}) { e ->
                                     selected=e.key;page="Event"
