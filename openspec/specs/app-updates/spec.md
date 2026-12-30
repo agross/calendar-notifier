@@ -73,8 +73,10 @@ Before handing an APK to Android, the app SHALL verify its SHA-256 against the s
 The app SHALL request installation access only as part of a user-initiated update. It SHALL require Android's installation confirmation for every verified update and preserve the current installation if the user declines or installation fails.
 
 #### Scenario: Installation access is unavailable
-- **WHEN** Android does not allow Calendar Notifier to request installation
-- **THEN** the app explains the required access and offers to open the app-specific system setting where available
+- **WHEN** an update is available for download and Android does not allow Calendar Notifier to request installation
+- **THEN** the offer explains the required access and shows Open installation settings before any download attempt
+- **AND** choosing it opens the app-specific system setting where available
+- **AND** granting access hides the button without starting a download unless the user already chose Download and install
 - **AND** it rechecks access on return and leaves retry and the browser fallback available if access is denied
 
 #### Scenario: User approves a verified update

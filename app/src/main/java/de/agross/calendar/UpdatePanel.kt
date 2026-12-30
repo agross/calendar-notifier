@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.*
 
@@ -88,16 +89,8 @@ internal fun UpdatePanel(updates: AppUpdates, checks: Checks, showCheck: Boolean
             Hint("Waiting for Android installation confirmation")
             return
         }
-        Install.Access -> {
-            Hint("Allow Calendar Notifier to install apps from this source. Android will ask you to confirm each update.")
-            TextButton({
-                requested = offer?.version
-                open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()),
-                    "Cannot open installation settings on this device.", true)
-            }) { Text("Open installation settings") }
-        }
         is Install.Message -> Hint(state.text)
-        Install.Idle -> Unit
+        Install.Access, Install.Idle -> Unit
     }
     problem?.let { Hint(it) }
     if (offer != null && (install as? Install.Message)?.verificationFailed != true) {
@@ -109,6 +102,18 @@ internal fun UpdatePanel(updates: AppUpdates, checks: Checks, showCheck: Boolean
         Action("Download and install", !checking) {
             problem = null
             updates.download(offer)
+        }
+        var allowed by remember(offer.version, install) { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            allowed = context.packageManager.canRequestPackageInstalls()
+        }
+        if (!allowed) {
+            Hint("Allow Calendar Notifier to install apps from this source. Android will ask you to confirm each update.")
+            TextButton({
+                requested = offer.version.takeIf { install == Install.Access }
+                open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()),
+                    "Cannot open installation settings on this device.", true)
+            }) { Text("Open installation settings") }
         }
         TextButton({
             open(Intent(Intent.ACTION_VIEW, offer.url.toUri()), "No app could open this download. Try again.")
