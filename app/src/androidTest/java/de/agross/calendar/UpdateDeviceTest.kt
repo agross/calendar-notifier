@@ -14,21 +14,27 @@ class UpdateDeviceTest {
 
     @Test fun updateNotificationShowsVersionAndClearsWhenCurrent() {
         val manager = app.getSystemService(android.app.NotificationManager::class.java)
-        fun posted() = manager.activeNotifications.map { it.notification }.filter { it.channelId == "app-updates" }
+        val title = "Calendar Notifier 0.100.0 available"
+        fun posted() = manager.activeNotifications.filter { it.id == 102 && it.tag == null }.map { it.notification }
         fun awaitState(visible: Boolean) {
             repeat(100) {
-                if (posted().isNotEmpty() == visible) return
+                val updates = posted()
+                if (!visible && updates.isEmpty()) return
+                val notification = updates.singleOrNull()
+                if (visible && notification != null &&
+                    notification.extras.getString(android.app.Notification.EXTRA_TITLE) == title) {
+                    assertEquals("app-updates", notification.channelId)
+                    assertTrue(notification.contentIntent.isActivity)
+                    assertTrue(notification.flags and android.app.Notification.FLAG_AUTO_CANCEL != 0)
+                    return
+                }
                 Thread.sleep(25)
             }
-            fail("Expected update notification visibility $visible")
+            fail("Expected update notification visibility $visible for $title, found ${posted()}")
         }
         try {
             app.showUpdateNotification("0.100.0")
             awaitState(true)
-            val notification = posted().single()
-            assertEquals("Calendar Notifier 0.100.0 available", notification.extras.getString(android.app.Notification.EXTRA_TITLE))
-            assertTrue(notification.contentIntent.isActivity)
-            assertTrue(notification.flags and android.app.Notification.FLAG_AUTO_CANCEL != 0)
         } finally {
             app.showUpdateNotification(null)
         }
