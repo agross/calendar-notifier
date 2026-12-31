@@ -26,9 +26,16 @@ internal class Checks(
     val current get() = state.value
     private var request: Deferred<Checked>? = null
 
-    @Synchronized fun start(): Deferred<Checked> {
+    @Synchronized fun start(): Deferred<Checked> = startIfAllowed() ?: CompletableDeferred(current)
+
+    suspend fun daily(onSuccess: (Offer?) -> Unit) {
+        val checked = startIfAllowed()?.await() ?: return
+        if (!checked.failed) onSuccess(checked.offer)
+    }
+
+    @Synchronized private fun startIfAllowed(): Deferred<Checked>? {
         request?.takeUnless { it.isCompleted }?.let { return it }
-        if (clock() < current.retryAt) return CompletableDeferred(current)
+        if (clock() < current.retryAt) return null
         return scope.async {
             var deadline = 0L
             val checked = try {

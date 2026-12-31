@@ -19,6 +19,24 @@ class UpdateTest {
         }
     }
 
+    @Test fun dailyReportsOnlyFreshSuccessfulResults() = runBlocking {
+        var now = 1000L
+        var reply = Reply(200, release, retry = "10")
+        val checks = Checks(this, "0.99", Checked(), {}, { now }) { reply }
+        val versions = mutableListOf<String?>()
+        suspend fun daily() = checks.daily { versions.add(it?.version) }
+
+        daily()
+        daily() // Successful cached offer during backoff.
+        now += 10000L
+        reply = Reply(503, "")
+        daily() // Failed check retains the previous offer.
+        assertEquals(listOf("0.100.0"), versions)
+        reply = Reply(200, release.replace("0.100.0", "0.99.0"))
+        daily()
+        assertEquals(listOf("0.100.0", null), versions)
+    }
+
     @Test fun shareChecksAndRespectPersistedLimits() = runBlocking {
         var now = 1000L
         var calls = 0

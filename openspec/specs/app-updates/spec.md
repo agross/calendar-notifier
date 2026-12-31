@@ -28,6 +28,18 @@ The app SHALL check the latest stable release of `agross/calendar-notifier` over
 - **WHEN** a reminder becomes due while the main screen is closed
 - **THEN** the reminder runs without initiating an update check
 
+### Requirement: Daily update notification
+A successful daily check that finds a newer eligible release SHALL post a single notification showing the version on a separate App updates channel when notifications are allowed. Tapping it SHALL open the main screen without starting a download. A successful daily check with no offer SHALL clear the notification. Manual checks alone, failed checks and checks skipped during backoff SHALL NOT post notifications.
+
+#### Scenario: Daily check finds an update
+- **WHEN** a daily check finds a newer eligible version and notifications are allowed
+- **THEN** the app shows that version in one notification, replacing any previous update notification
+- **AND** tapping it opens the app for review
+
+#### Scenario: Cached update during backoff
+- **WHEN** the daily job skips a request because of a server retry deadline
+- **THEN** the cached offer does not trigger a notification
+
 ### Requirement: Release comparison and download
 The app SHALL compare numeric version components in order, treating missing trailing components as zero. Only a newer stable release with a matching GitHub APK SHALL produce an update offer. The offer SHALL show the version, available release notes, a primary Download and install action and a separate direct APK fallback. Checking alone SHALL never download the APK, request installation access or launch the installer.
 

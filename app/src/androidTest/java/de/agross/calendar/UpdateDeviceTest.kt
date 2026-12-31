@@ -10,6 +10,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class UpdateDeviceTest {
+    @get:org.junit.Rule val grants = androidx.test.rule.GrantPermissionRule.grant(android.Manifest.permission.POST_NOTIFICATIONS)
+
+    @Test fun updateNotificationShowsVersionAndClearsWhenCurrent() {
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        fun posted() = manager.activeNotifications.map { it.notification }.filter { it.channelId == "app-updates" }
+        fun awaitState(visible: Boolean) {
+            repeat(100) {
+                if (posted().isNotEmpty() == visible) return
+                Thread.sleep(25)
+            }
+            fail("Expected update notification visibility $visible")
+        }
+        try {
+            app.showUpdateNotification("0.100.0")
+            awaitState(true)
+            val notification = posted().single()
+            assertEquals("Calendar Notifier 0.100.0 available", notification.extras.getString(android.app.Notification.EXTRA_TITLE))
+            assertTrue(notification.contentIntent.isActivity)
+            assertTrue(notification.flags and android.app.Notification.FLAG_AUTO_CANCEL != 0)
+        } finally {
+            app.showUpdateNotification(null)
+        }
+        awaitState(false)
+    }
+
     private val app = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun launchRegistersOnePersistentNetworkJob() {
